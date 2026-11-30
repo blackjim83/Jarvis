@@ -67,6 +67,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,1fr) mi
 .ev .p{opacity:.35}
 .ev .late .o{color:var(--warn);opacity:1}
 .ev small{display:block;font-size:9.5px;opacity:.55;margin-top:1px}
+.ev.casa div{grid-template-columns:118px 1fr}
 .ev.next div{grid-template-columns:96px 1fr;font-size:11px}
 .agg{font-size:9px;opacity:.55;letter-spacing:.1em}
 .mem canvas{width:100%;height:100px;display:block;border:1px solid var(--dim);border-radius:10px;background:var(--soft)}
@@ -144,7 +145,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,1fr) mi
 </style>
 </head>
 <body data-s="idle">
-<div id="cfg" onclick="configura()">⚙ IMPOSTA · v5</div>
+<div id="cfg" onclick="configura()">⚙ IMPOSTA · v6</div>
 <div id="ora">--:--</div>
 <div class="top">
   <h1>J.A.R.V.I.S.</h1>
@@ -158,9 +159,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,1fr) mi
     <div class="panel" data-k="scadenze"><h2>SCADENZE <span>PROSSIME</span></h2><div class="rows" id="r_scadenze"><div class="empty">Caricamento…</div></div></div>
     <div class="panel" data-k="compleanni"><h2>COMPLEANNI <span>RICORRENZE</span></h2><div class="rows" id="r_compleanni"><div class="empty">Caricamento…</div></div></div>
     <div class="panel" data-k="spese"><h2>SPESE <span>MESE</span></h2><div class="rows" id="r_spese"><div class="empty">Caricamento…</div></div></div>
-    <div class="panel" data-k="casa"><h2>CASA <span>STATO</span></h2>
-      <div class="srv"><div><i class="wa"></i>LUCI</div><div><i class="wa"></i>TENDE</div><div><i class="wa"></i>PORTA</div><div><i class="wa"></i>SENSORI</div><div><i class="wa"></i>STUFA PELLET</div><div><i class="wa"></i>SCALDABAGNO</div></div>
-      <div class="empty">Domotica non ancora collegata. Tocca per i dettagli.</div></div>
+    <div class="panel" id="casaP" data-k="casa"><h2>CASA <span>STATO</span></h2><div class="ev casa" id="r_casa"><div class="empty" style="display:block">Caricamento…</div></div><div class="agg" id="casaAgg"></div></div>
+    <div class="panel" id="climaP" data-k="clima"><h2>CLIMA <span>TEMPERATURE</span></h2><div class="ev casa" id="r_clima"><div class="empty" style="display:block">Caricamento…</div></div></div>
   </div>
 
   <div class="center">
@@ -260,7 +260,7 @@ function testa(){
 testa();setInterval(testa,20000);
 
 /* ---------- dati dei riquadri ---------- */
-const TIT={agenda:'EVENTI E PROSSIMI GIORNI',prom:'PROMEMORIA',memoria:'MEMORIA · RETE NEURALE',meteo:'METEO',spese:'SPESE DEL MESE',scadenze:'SCADENZE',compleanni:'COMPLEANNI E RICORRENZE',casa:'CASA',sistema:'SISTEMA'};
+const TIT={porta:'PORTA',stufa:'STUFA A PELLET',boiler:'SCALDABAGNO',tende:'TENDE',casa:'CASA · STATO',clima:'CLIMA CASA',agenda:'EVENTI E PROSSIMI GIORNI',prom:'PROMEMORIA',memoria:'MEMORIA · RETE NEURALE',meteo:'METEO',spese:'SPESE DEL MESE',scadenze:'SCADENZE',compleanni:'COMPLEANNI E RICORRENZE',casa:'CASA',sistema:'SISTEMA'};
 const DOMANDE={
   scadenze:"Elenca le mie scadenze dei prossimi giorni, una per riga, con data. Solo l'elenco, niente introduzioni.",
   compleanni:"Quali compleanni e ricorrenze ho nei prossimi 30 giorni? Una per riga con la data. Solo l'elenco.",
@@ -444,18 +444,81 @@ async function caricaStato(){
 }
 costruisci(0);requestAnimationFrame(disegnaRete);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(caricaStato,1500)});
 
+
+/* ---------- CASA: stato e comandi SwitchBot ---------- */
+let statoC=null,inConferma=false;
+const fPorta=v=>v==='locked'?'chiusa a chiave':v==='unlocked'?'sbloccata':(v||'n.d.');
+const fBot=(v,m)=>v==='on'?(m?'acceso':'accesa'):v==='off'?(m?'spento':'spenta'):'n.d.';
+const fTenda=p=>p==null?'n.d.':p<=5?'aperta':p>=95?'chiusa':'chiusa al '+p+'%';
+function rigaEv(el,a,b){const d=document.createElement('div');const o=document.createElement('span');o.className='o';o.textContent=a;const t=document.createElement('span');t.textContent=b;d.appendChild(o);d.appendChild(t);el.appendChild(d)}
+async function caricaCasa(forza){
+  if(!cfg.url||!cfg.code)return;
+  try{const j=await chiama({azione:'domotica',comando:'stato',forza:!!forza});if(j&&j.ok&&j.stato){statoC=j.stato;renderCasa()}}catch(e){}
+}
+function renderCasa(){
+  if(!statoC)return;
+  const c=$('#r_casa'),k=$('#r_clima');c.innerHTML='';k.innerHTML='';
+  rigaEv(c,'PORTA',fPorta(statoC.porta));rigaEv(c,'STUFA PELLET',fBot(statoC.stufa,false));rigaEv(c,'SCALDABAGNO',fBot(statoC.boiler,true));
+  rigaEv(c,'TENDA CAM. SX',fTenda(statoC.tende.sx));rigaEv(c,'TENDA CAM. DX',fTenda(statoC.tende.camera));rigaEv(c,'TENDA BAGNO',fTenda(statoC.tende.bagno));
+  (statoC.sensori||[]).forEach(x=>rigaEv(k,x.nome.toUpperCase(),String(Math.round(x.temp*10)/10).replace('.',',')+'°C · '+x.umid+'%'));
+  $('#casaAgg').textContent='AGGIORNATO '+new Date(statoC.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  HOT.forEach(h=>{
+    if(h.k==='porta')h.c=statoC.porta==='locked'?'#4dffb0':statoC.porta==='unlocked'?'#ff5a5a':null;
+    if(h.k==='stufa')h.c=statoC.stufa==='on'?'#4dffb0':null;
+    if(h.k==='boiler')h.c=statoC.boiler==='on'?'#4dffb0':null;
+  });
+  if(winK&&!inConferma&&(LOC[winK]&&(winK==='casa'||winK==='clima')||CTRL.indexOf(winK)>=0))riempiFinestra(winK);
+}
+async function inviaComando(chiave,op,perc,conferma){
+  const j=await chiama({azione:'domotica',comando:'esegui',chiave,op,perc,conferma:!!conferma});
+  return j;
+}
+function mostraEsito(testo){const b=$('#wb');const d=document.createElement('div');d.className='l';d.textContent=testo;b.insertBefore(d,b.firstChild)}
+async function comanda(chiave,op,perc){
+  try{
+    const j=await inviaComando(chiave,op,perc,false);
+    if(j.serveConferma){
+      inConferma=true;const b=$('#wb');b.innerHTML='';
+      const d=document.createElement('div');d.className='l';d.style.fontSize='17px';d.textContent=j.testo;b.appendChild(d);
+      const m=document.createElement('div');m.className='mini';
+      const si=document.createElement('button');si.textContent='CONFERMA';
+      si.onclick=async()=>{si.disabled=true;try{const r=await inviaComando(chiave,op,perc,true);inConferma=false;riempiFinestra(winK);mostraEsito(r.testo||'Fatto.');toast((r.testo||'FATTO').toUpperCase())}catch(e){inConferma=false;riempiFinestra(winK);mostraEsito('Non raggiungibile.')}setTimeout(()=>caricaCasa(true),3500)};
+      const no=document.createElement('button');no.textContent='ANNULLA';no.onclick=()=>{inConferma=false;riempiFinestra(winK)};
+      m.appendChild(si);m.appendChild(no);b.appendChild(m);
+      return;
+    }
+    mostraEsito(j.testo||'Fatto.');toast((j.testo||'FATTO').toUpperCase());
+    setTimeout(()=>caricaCasa(true),3500);
+  }catch(e){mostraEsito('Non raggiungibile.')}
+}
+function controlli(k){
+  const b=$('#wb');b.innerHTML='';
+  const riga=t=>{const d=document.createElement('div');d.className='l';d.textContent=t;b.appendChild(d)};
+  const bott=lista=>{const m=document.createElement('div');m.className='mini';lista.forEach(([t,f])=>{const x=document.createElement('button');x.textContent=t;x.onclick=f;m.appendChild(x)});b.appendChild(m)};
+  const st=statoC||{tende:{}};
+  if(k==='porta'){riga('Stato: '+fPorta(st.porta));bott([['APRI',()=>comanda('porta','apri')],['CHIUDI A CHIAVE',()=>comanda('porta','chiudi')]])}
+  else if(k==='stufa'){riga('Stato: '+fBot(st.stufa,false));bott([['ACCENDI',()=>comanda('stufa','accendi')],['SPEGNI',()=>comanda('stufa','spegni')]])}
+  else if(k==='boiler'){riga('Stato: '+fBot(st.boiler,true));bott([['ACCENDI',()=>comanda('boiler','accendi')],['SPEGNI',()=>comanda('boiler','spegni')]])}
+  else if(k==='tende'){
+    [['sx','Tenda camera sinistra'],['camera','Tenda camera destra'],['bagno','Tenda bagno']].forEach(([c,n])=>{
+      riga(n+': '+fTenda(st.tende[c]));bott([['APRI',()=>comanda(c,'apri')],['CHIUDI',()=>comanda(c,'chiudi')]]);
+    });
+    riga('Tutte insieme');bott([['APRI TUTTE',()=>{comanda('sx','apri');comanda('camera','apri');comanda('bagno','apri')}],['CHIUDI TUTTE',()=>{comanda('sx','chiudi');comanda('camera','chiudi');comanda('bagno','chiudi')}]]);
+  }
+}
+caricaCasa(false);setInterval(()=>{if(!document.hidden)caricaCasa(false)},120000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>caricaCasa(false),1500)});
+
 /* ---------- LED rosso ---------- */
 function vu(n){const l=$$('#vu i');l.forEach((e,i)=>e.classList.toggle('l',i<n));clearTimeout(vu.t);vu.t=setTimeout(()=>l.forEach(e=>e.classList.remove('l')),1600)}
 
 /* ---------- finestra flottante ---------- */
 let winK=null;
-const LOC={agenda:'#agendaP',prom:'#promP',sistema:'#sisP',memoria:'#memP'};
+const LOC={agenda:'#agendaP',prom:'#promP',sistema:'#sisP',memoria:'#memP',casa:'#casaP',clima:'#climaP'};
+const CTRL=['porta','stufa','boiler','tende'];
 function riempiFinestra(k){
   const b=$('#wb');b.innerHTML='';
-  if(k==='casa'){
-    b.innerHTML='<div class="l">Domotica non ancora collegata.</div><div class="l">Qui compariranno luci, tende, serratura, stufa a pellet, scaldabagno e sensori Aqara, con i pulsanti per comandarli.</div>';
-    return;
-  }
+  if(CTRL.indexOf(k)>=0){controlli(k);return}
   if(LOC[k]){[...$(LOC[k]).children].forEach((c,i)=>{if(i===0)return;const n=c.cloneNode(true);n.querySelectorAll('canvas').forEach(x=>x.remove());n.removeAttribute('id');b.appendChild(n)});return}
   const cd=datoCache(k);
   const r=righe(cd?cd.v:'');
@@ -470,15 +533,19 @@ function apri(k){
   $$('.tb[data-p]').forEach(p=>p.classList.toggle('on',p.dataset.p===k));
   aggiorna(k);
 }
-function aggiorna(k){if(LOC[k])caricaStato();else pannello(k,true)}
+function aggiorna(k){if(k==='casa'||k==='clima'||CTRL.indexOf(k)>=0)caricaCasa(true);else if(LOC[k])caricaStato();else pannello(k,true)}
 function chiudi(){winK=null;$('#win').classList.remove('open');$$('.panel,.tb').forEach(p=>p.classList.remove('on'))}
 $('#wx').onclick=chiudi;
 $('#wr').onclick=()=>{if(winK){vu(8);aggiorna(winK)}};
 $$('.panel').forEach(p=>p.addEventListener('click',()=>{vu(5);apri(p.dataset.k)}));
 $$('.tb[data-p]').forEach(b=>b.addEventListener('click',()=>{vu(8);apri(b.dataset.p)}));
 $$('.tb[data-d]').forEach(b=>b.addEventListener('click',()=>{vu(3);domotica(b.dataset.d)}));
-const NOMI_D={luci:'LUCI',tende:'TENDE',porta:'PORTA',scene:'SCENE',stufa:'STUFA PELLET',boiler:'SCALDABAGNO'};
-function domotica(n){toast((NOMI_D[n]||n.toUpperCase())+': NON ANCORA COLLEGATO')}
+const NOMI_D={luci:'LUCI',scene:'SCENE'};
+function domotica(n){
+  if(CTRL.indexOf(n)>=0){apri(n);return}
+  if(n==='sens'){apri('clima');return}
+  toast((NOMI_D[n]||n.toUpperCase())+': NON ANCORA COLLEGATO');
+}
 // trascinamento finestra
 (()=>{const w=$('#win'),h=$('#wh');let on=false,sx,sy,ox,oy;
   h.addEventListener('pointerdown',e=>{if(e.target.tagName==='B')return;on=true;const r=w.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top;w.style.transform='none';w.style.left=ox+'px';w.style.top=oy+'px';h.setPointerCapture(e.pointerId)});
@@ -693,7 +760,7 @@ hc.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-lastX;la
 hc.addEventListener('pointerup',e=>{drag=false;hc.style.cursor='grab';if(hc.dataset.moved==='0'){
   const r=hc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   let best=null,bd=1e9;HOT.forEach(h=>{if(!h.s)return;const d=Math.hypot(h.s[0]-x,h.s[1]-y);if(d<bd){bd=d;best=h}});
-  if(best&&bd<40){vu(4);if(best.k==='sens')apri('casa');else domotica(best.k)}
+  if(best&&bd<40){vu(4);domotica(best.k)}
 }});
 let hr=0;
 function proietta(p,W,H,sc){
@@ -737,21 +804,21 @@ function disegnaCasa(t){
     gg.addColorStop(0,rgba(C,.22+.06*Math.sin(t/700)));gg.addColorStop(1,rgba(C,0));hx.fillStyle=gg;hx.beginPath();hx.arc(lc[0],lc[1],sc*.9,0,6.283);hx.fill();
     // hotspot
     HOT.forEach(h=>{
-      const s=proietta(h.p,W,H,sc);h.s=s;
+      const s=proietta(h.p,W,H,sc);h.s=s;const hc2=h.c||'#ffb62e';
       const pu=1+.25*Math.sin(t/380+h.p[0]*3);
-      hx.strokeStyle=rgba('#ffb62e',.9);hx.fillStyle=rgba('#ffb62e',.25);hx.lineWidth=1.4;
+      hx.strokeStyle=rgba(hc2,.9);hx.fillStyle=rgba(hc2,.25);hx.lineWidth=1.4;
       if(h.sw){const q=8*pu;hx.beginPath();hx.roundRect?hx.roundRect(s[0]-q,s[1]-q,q*2,q*2,4):hx.rect(s[0]-q,s[1]-q,q*2,q*2);hx.fill();hx.stroke();
         hx.beginPath();hx.arc(s[0],s[1]+.5,3.6,-1.1,4.25);hx.stroke();hx.beginPath();hx.moveTo(s[0],s[1]-5);hx.lineTo(s[0],s[1]);hx.stroke()}
       else{hx.beginPath();hx.arc(s[0],s[1],7*pu,0,6.283);hx.fill();hx.stroke();
-        hx.fillStyle=rgba('#ffb62e',1);hx.beginPath();hx.arc(s[0],s[1],2.4,0,6.283);hx.fill()}
+        hx.fillStyle=rgba(hc2,1);hx.beginPath();hx.arc(s[0],s[1],2.4,0,6.283);hx.fill()}
       // etichetta con linea guida
       const lx=s[0]+h.dx*34,ly=s[1]+h.dy*26-(h.dy===0?12:0);
-      hx.strokeStyle=rgba('#ffb62e',.55);hx.lineWidth=1;hx.beginPath();hx.moveTo(s[0],s[1]);hx.lineTo(lx,ly);hx.stroke();
+      hx.strokeStyle=rgba(hc2,.55);hx.lineWidth=1;hx.beginPath();hx.moveTo(s[0],s[1]);hx.lineTo(lx,ly);hx.stroke();
       hx.font='10px ui-monospace,Menlo,monospace';const tw=hx.measureText(h.n).width+12;
       const bx=h.dx<0?lx-tw:h.dx>0?lx:lx-tw/2,by=ly-(h.dy<0?18:h.dy>0?0:9);
       hx.fillStyle='rgba(2,8,12,.82)';hx.fillRect(bx,by,tw,18);
-      hx.strokeStyle=rgba('#ffb62e',.7);hx.strokeRect(bx+.5,by+.5,tw-1,17);
-      hx.fillStyle=rgba('#ffb62e',1);hx.fillText(h.n,bx+6,by+12.5);
+      hx.strokeStyle=rgba(hc2,.7);hx.strokeRect(bx+.5,by+.5,tw-1,17);
+      hx.fillStyle=rgba(hc2,1);hx.fillText(h.n,bx+6,by+12.5);
     });
   }
   requestAnimationFrame(disegnaCasa);
