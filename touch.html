@@ -1085,17 +1085,17 @@ function costruisciBriefing(){
   const m=datoCache('meteo');if(m&&m.v)p.push(breve(righe(m.v).slice(0,2).join('. '),260));
   if(agendaDati||eventiTel){
     const ev=eventiAgenda().oggi.filter(e=>!e.passato);
-    if(!ev.length)p.push('Oggi non hai altri eventi in agenda.');
-    else p.push((ev.length===1?'Oggi ti resta un evento: ':'Oggi ti restano '+ev.length+' eventi: ')+ev.slice(0,4).map(e=>e.titolo+(e.orario==='tutto il giorno'?', tutto il giorno':' alle '+oraParlata(e.orario))).join(', ')+'.');
+    if(!ev.length)p.push('Oggi non ha altri eventi in agenda.');
+    else p.push((ev.length===1?'Oggi le resta un evento: ':'Oggi le restano '+ev.length+' eventi: ')+ev.slice(0,4).map(e=>e.titolo+(e.orario==='tutto il giorno'?', tutto il giorno':' alle '+oraParlata(e.orario))).join(', ')+'.');
   }
   if(promDati){const l=promemoriaLista(promDati);
     if(l.length){const tardi=l.filter(x=>etichettaProm(x.d).late).length;
-      p.push('Hai '+l.length+(l.length===1?' promemoria da fare':' promemoria da fare')+(tardi?', di cui '+tardi+(tardi===1?' scaduto':' scaduti'):'')+'.')}}
+      p.push('Ha '+l.length+(l.length===1?' promemoria da fare':' promemoria da fare')+(tardi?', di cui '+tardi+(tardi===1?' scaduto':' scaduti'):'')+'.')}}
   const sc=datoCache('scadenze');if(sc&&sc.v){const r=righe(sc.v).slice(0,2);if(r.length&&!/nessun/i.test(r[0]))p.push('Scadenze in arrivo: '+breve(r.join('. '),200))}
   const gs=Object.keys(saluteDati).sort();
-  if(gs.length){const u=saluteDati[gs[gs.length-1]];if(u&&u.passi!=null)p.push('Per la salute, hai registrato '+u.passi+' passi.')}
-  if(ytDati&&ytDati.canale&&!ytDati.canale.nascosti)p.push('Il tuo canale YouTube ha '+ytDati.canale.iscritti+' iscritti.');
-  const chiusure=['Io sono qui, fammi sapere in cosa posso aiutarti.','Rimango in attesa di istruzioni, signore.','Come sempre, a sua completa disposizione. Prego, sorprendimi.','Ho già anticipato le sue richieste. Quasi tutte. Dica pure.','Il resto della giornata è nelle sue mani. Io resto qui, pronto.','Rimango in ascolto. Cerchi di non farmi aspettare troppo, ho un sacco di tempo libero.'];
+  if(gs.length){const u=saluteDati[gs[gs.length-1]];if(u&&u.passi!=null)p.push('Per la salute, ha registrato '+u.passi+' passi.')}
+  if(ytDati&&ytDati.canale&&!ytDati.canale.nascosti)p.push('Il suo canale YouTube ha '+ytDati.canale.iscritti+' iscritti.');
+  const chiusure=['Sono qui, signore. Mi faccia sapere in cosa posso esserle utile.','Rimango in attesa di istruzioni, signore.','Come sempre, a sua completa disposizione. Prego, mi sorprenda.','Ho già anticipato le sue richieste. Quasi tutte. Dica pure.','Il resto della giornata è nelle sue mani. Io resto qui, pronto.','Rimango in ascolto. Non si preoccupi di farmi aspettare, ho un sacco di tempo libero.'];
   p.push(chiusure[Math.floor(Math.random()*chiusure.length)]);
   return p.join(' ');
 }
