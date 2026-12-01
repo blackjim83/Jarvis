@@ -143,10 +143,21 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,1fr) mi
   .tb{height:44px;font-size:8px;gap:3px}.tb svg{width:16px;height:16px}.inrow{display:none}
   main{padding-top:4px}
 }
+
+#boot{position:fixed;inset:0;background:#020609;z-index:60;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;transition:opacity 1s;padding:20px;color:#19e3f0}
+#boot .bt{font-family:var(--sans);font-weight:200;font-size:clamp(26px,6vw,52px);letter-spacing:.5em;padding-left:.5em;text-shadow:0 0 22px #19e3f0}
+#bTap{margin-top:14px;padding:16px 26px;font:inherit;font-size:13px;letter-spacing:.3em;color:#19e3f0;background:transparent;border:1px solid #19e3f0;border-radius:12px;cursor:pointer;animation:bblink 1.6s ease-in-out infinite}
+#bl{min-height:170px;font-size:12px;letter-spacing:.2em;display:flex;flex-direction:column;gap:7px;align-items:center;text-align:center}
+#bl div{opacity:0;animation:bin .5s forwards}
+#bl b{color:#4dffb0;font-weight:400}
+#boot .bar{width:min(70vw,360px);height:3px;background:rgba(25,227,240,.28);display:none}
+#boot .bar i{display:block;height:100%;width:0;background:#19e3f0;box-shadow:0 0 10px #19e3f0;transition:width 1.2s ease-out}
+@keyframes bblink{50%{opacity:.35}}@keyframes bin{to{opacity:1}}
 </style>
 </head>
 <body data-s="idle">
-<div id="cfg" onclick="configura()">⚙ IMPOSTA · v8</div>
+<div id="boot"><div class="bt">J.A.R.V.I.S.</div><button id="bTap">TOCCA PER AVVIARE</button><div id="bl"></div><div class="bar"><i id="bi"></i></div></div>
+<div id="cfg" onclick="configura()">⚙ IMPOSTA · v9</div>
 <div id="ora">--:--</div>
 <div class="top">
   <h1>J.A.R.V.I.S.</h1>
@@ -301,7 +312,7 @@ setInterval(()=>caricaTutto(false),5*60e3);
 
 
 /* ---------- STATO DA JARVIS: agenda, promemoria, memoria (come in index.html) ---------- */
-let recenti=[],agendaDati=null,eventiTel=null,promDati=null;
+let recenti=[],agendaDati=null,eventiTel=null,promDati=null,saluteDati={};
 const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const DOW={Mon:'lun',Tue:'mar',Wed:'mer',Thu:'gio',Fri:'ven',Sat:'sab',Sun:'dom'};
 const GG=['dom','lun','mar','mer','gio','ven','sab'];
@@ -439,7 +450,7 @@ async function caricaStato(){
     if(j.stats){
       recenti=j.recenti||[];aggiornaStats(j.stats);mostraRecenti();
       srv('salute',Object.keys(j.salute||{}).length?'ok':'wa');
-      if(j.eventi&&j.eventi.t)eventiTel=j.eventi;
+      if(j.eventi&&j.eventi.t)eventiTel=j.eventi;saluteDati=j.salute||{};
       renderAgenda(j.agenda);renderPromemoria(j.promemoria);srv('memoria','ok');
     }else if(j.risposta)srv('memoria','ko');
   }catch(e){srv('memoria','ko')}
@@ -907,6 +918,63 @@ function disegnaCasa(t){
   requestAnimationFrame(disegnaCasa);
 }
 requestAnimationFrame(disegnaCasa);
+
+
+/* ---------- AVVIO: schermata + lettura dei dati ---------- */
+function bootRiga(t,esito){const d=document.createElement('div');d.appendChild(document.createTextNode(t));
+  if(esito){d.appendChild(document.createTextNode(' '));const b=document.createElement('b');b.textContent=esito;d.appendChild(b)}
+  $('#bl').appendChild(d)}
+function salutoOra(){const h=new Date().getHours();return h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera'}
+function oraParlata(o){return o.slice(0,5).replace(':00','').replace(':',' e ')}
+function breve(t,n){t=pulisci(t).replace(/\s+/g,' ');return t.length>n?t.slice(0,n).replace(/[^.!?]*$/,'')||t.slice(0,n):t}
+function costruisciBriefing(){
+  const p=[],nR=Number($('#nR').textContent)||0;
+  p.push(salutoOra()+' Stefano.'+(nR>0?' In memoria ho '+nR+' neuroni.':''));
+  const m=datoCache('meteo');if(m&&m.v)p.push(breve(righe(m.v).slice(0,2).join('. '),260));
+  if(agendaDati||eventiTel){
+    const ev=eventiAgenda().oggi.filter(e=>!e.passato);
+    if(!ev.length)p.push('Oggi non hai altri eventi in agenda.');
+    else p.push((ev.length===1?'Oggi ti resta un evento: ':'Oggi ti restano '+ev.length+' eventi: ')+ev.slice(0,4).map(e=>e.titolo+(e.orario==='tutto il giorno'?', tutto il giorno':' alle '+oraParlata(e.orario))).join(', ')+'.');
+  }
+  if(promDati){const l=promemoriaLista(promDati);
+    if(l.length){const tardi=l.filter(x=>etichettaProm(x.d).late).length;
+      p.push('Hai '+l.length+(l.length===1?' promemoria da fare':' promemoria da fare')+(tardi?', di cui '+tardi+(tardi===1?' scaduto':' scaduti'):'')+'.')}}
+  const sc=datoCache('scadenze');if(sc&&sc.v){const r=righe(sc.v).slice(0,2);if(r.length&&!/nessun/i.test(r[0]))p.push('Scadenze in arrivo: '+breve(r.join('. '),200))}
+  const gs=Object.keys(saluteDati).sort();
+  if(gs.length){const u=saluteDati[gs[gs.length-1]];if(u&&u.passi!=null)p.push('Per la salute, hai registrato '+u.passi+' passi.')}
+  if(ytDati&&ytDati.canale&&!ytDati.canale.nascosti)p.push('Il tuo canale YouTube ha '+ytDati.canale.iscritti+' iscritti.');
+  return p.join(' ');
+}
+let avviato=false;
+async function avvia(){
+  if(avviato)return;avviato=true;
+  sbloccaAudio();
+  $('#bTap').style.display='none';$('#boot .bar').style.display='block';
+  const barra=v=>{$('#bi').style.width=v+'%'};
+  if(!cfg.url||!cfg.code){$('#boot').remove();configura();return}
+  setState('thinking');
+  const prima=parla('Inizializzazione dei sistemi completata. Rete neurale online.');
+  setTimeout(()=>barra(15),50);
+  bootRiga('INIZIALIZZAZIONE SISTEMI','OK');await sleep(700);
+  bootRiga('RETE NEURALE','ONLINE');barra(35);
+  await Promise.race([Promise.all([caricaStato(),pannello('meteo',true),pannello('scadenze',true),ytCarica(false)]),sleep(12000)]);
+  barra(75);
+  const nR=Number($('#nR').textContent)||0,nS=$('#nS').textContent;
+  bootRiga('MEMORIA: '+nR+' NEURONI · '+nS+' SINAPSI');
+  const m=datoCache('meteo');if(m&&m.v){bootRiga('METEO AGGIORNATO','OK')}
+  if(agendaDati||eventiTel){const n=eventiAgenda().oggi.length;bootRiga('CALENDARIO: '+n+(n===1?' EVENTO OGGI':' EVENTI OGGI'))}
+  if(Object.keys(saluteDati).length)bootRiga('SALUTE: DATI RICEVUTI');
+  if(ytDati)bootRiga('YOUTUBE: '+ytN(ytDati.canale.iscritti)+' ISCRITTI');
+  barra(100);
+  const briefing=costruisciBriefing();
+  $('#cap').textContent=briefing;
+  // aspetta la fine della frase di avvio, poi parla il recap mentre sfuma la schermata
+  try{await prima}catch(e){}
+  await sleep(300);
+  $('#boot').style.opacity=0;setTimeout(()=>{const b=$('#boot');if(b)b.remove()},1100);
+  parla(briefing);
+}
+$('#bTap').onclick=avvia;
 
 srv('voce','ok');
 caricaTutto(false);
