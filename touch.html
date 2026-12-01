@@ -85,6 +85,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,1fr) mi
 .inrow input{border-radius:10px;flex:1;min-width:0;background:rgba(2,8,12,.9);border:1px solid var(--dim);color:var(--c);padding:10px;font:inherit;font-size:16px;outline:none;user-select:text;-webkit-user-select:text}
 .inrow input:focus{border-color:var(--c)}
 .sbtn{border-radius:10px;background:transparent;color:var(--c);border:1px solid var(--c);padding:10px 14px;font:inherit;font-size:11px;letter-spacing:.14em;cursor:pointer}
+.ytin{border-radius:10px;flex:1;min-width:0;background:rgba(2,8,12,.9);border:1px solid var(--dim);color:var(--c);padding:10px;font:inherit;font-size:16px;outline:none}
 .sbtn:active{background:var(--dim)}
 
 /* barra inferiore con LED rosso */
@@ -145,7 +146,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,1fr) mi
 </style>
 </head>
 <body data-s="idle">
-<div id="cfg" onclick="configura()">⚙ IMPOSTA · v7</div>
+<div id="cfg" onclick="configura()">⚙ IMPOSTA · v8</div>
 <div id="ora">--:--</div>
 <div class="top">
   <h1>J.A.R.V.I.S.</h1>
@@ -159,6 +160,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,1fr) mi
     <div class="panel" data-k="scadenze"><h2>SCADENZE <span>PROSSIME</span></h2><div class="rows" id="r_scadenze"><div class="empty">Caricamento…</div></div></div>
     <div class="panel" data-k="compleanni"><h2>COMPLEANNI <span>RICORRENZE</span></h2><div class="rows" id="r_compleanni"><div class="empty">Caricamento…</div></div></div>
     <div class="panel" data-k="spese"><h2>SPESE <span>MESE</span></h2><div class="rows" id="r_spese"><div class="empty">Caricamento…</div></div></div>
+    <div class="panel" id="ytP" data-k="youtube"><h2>YOUTUBE <span>70s EMPIRE</span></h2><div class="rows" id="r_yt"><div class="empty">Caricamento…</div></div></div>
     <div class="panel" id="casaP" data-k="casa"><h2>CASA <span>STATO</span></h2><div class="ev casa" id="r_casa"><div class="empty" style="display:block">Caricamento…</div></div><div class="agg" id="casaAgg"></div></div>
     <div class="panel" id="climaP" data-k="clima"><h2>CLIMA <span>TEMPERATURE</span></h2><div class="ev casa" id="r_clima"><div class="empty" style="display:block">Caricamento…</div></div></div>
   </div>
@@ -214,6 +216,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,1fr) mi
     <button class="tb" data-p="spese"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9a3 3 0 00-3-1.5c-2 0-3 1-3 2.5s1 2 3 2 3 1 3 2.5-1 2.5-3 2.5A3 3 0 019 15"/></svg>SPESE</button>
     <button class="tb" data-p="scadenze"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>SCADENZE</button>
     <button class="tb" data-p="compleanni"><svg viewBox="0 0 24 24"><path d="M4 21h16v-8H4zM12 13V8M12 8c-1-1-1-3 0-4 1 1 1 3 0 4M4 17c3 2 5-2 8 0s5-2 8 0"/></svg>COMPLEANNI</button>
+    <button class="tb" data-p="youtube"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="3.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg>YOUTUBE</button>
     <button class="tb dom" data-d="luci"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0012 3z"/></svg>LUCI</button>
     <button class="tb dom" data-d="tende"><svg viewBox="0 0 24 24"><path d="M3 4h18M5 4v16M19 4v16M5 4c3 4 3 10 0 16M19 4c-3 4-3 10 0 16"/></svg>TENDE</button>
     <button class="tb dom" data-d="porta"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>PORTA</button>
@@ -260,7 +263,7 @@ function testa(){
 testa();setInterval(testa,20000);
 
 /* ---------- dati dei riquadri ---------- */
-const TIT={allarme:'ALLARME',porta:'PORTA',stufa:'STUFA A PELLET',boiler:'SCALDABAGNO',tende:'TENDE',casa:'CASA · STATO',clima:'CLIMA CASA',agenda:'EVENTI E PROSSIMI GIORNI',prom:'PROMEMORIA',memoria:'MEMORIA · RETE NEURALE',meteo:'METEO',spese:'SPESE DEL MESE',scadenze:'SCADENZE',compleanni:'COMPLEANNI E RICORRENZE',casa:'CASA',sistema:'SISTEMA'};
+const TIT={allarme:'ALLARME',porta:'PORTA',stufa:'STUFA A PELLET',boiler:'SCALDABAGNO',tende:'TENDE',casa:'CASA · STATO',clima:'CLIMA CASA',agenda:'EVENTI E PROSSIMI GIORNI',prom:'PROMEMORIA',memoria:'MEMORIA · RETE NEURALE',meteo:'METEO',spese:'SPESE DEL MESE',scadenze:'SCADENZE',compleanni:'COMPLEANNI E RICORRENZE',youtube:'YOUTUBE · 70s EMPIRE',casa:'CASA',sistema:'SISTEMA'};
 const DOMANDE={
   scadenze:"Elenca le mie scadenze dei prossimi giorni, una per riga, con data. Solo l'elenco, niente introduzioni.",
   compleanni:"Quali compleanni e ricorrenze ho nei prossimi 30 giorni? Una per riga con la data. Solo l'elenco.",
@@ -523,8 +526,69 @@ function controlli(k){
     riga('Tutte insieme');bott([['APRI TUTTE',()=>{comanda('sx','apri');comanda('camera','apri');comanda('bagno','apri')}],['CHIUDI TUTTE',()=>{comanda('sx','chiudi');comanda('camera','chiudi');comanda('bagno','chiudi')}]]);
   }
 }
+ytCarica(false);setInterval(()=>{if(!document.hidden)ytCarica(false)},15*60e3);
 caricaCasa(false);setInterval(()=>{if(!document.hidden)caricaCasa(false)},120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>caricaCasa(false),1500)});
+
+
+/* ---------- YOUTUBE ---------- */
+let ytDati=null,ytCur=null;
+const ytN=n=>String(Number(n)||0).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+async function ytCarica(forza){
+  if(!cfg.url||!cfg.code){$('#r_yt').innerHTML='<div class="empty">Tocca ⚙ IMPOSTA in alto a sinistra.</div>';return}
+  try{
+    const j=await chiama({azione:'youtube',comando:'stato',forza:!!forza});
+    if(j&&j.ok){ytDati=j;ytPannello();if(winK==='youtube')ytAggiornaLista()}
+    else if(!ytDati)$('#r_yt').innerHTML='<div class="empty">'+((j&&j.testo)||'Non disponibile.')+'</div>';
+  }catch(e){if(!ytDati)$('#r_yt').innerHTML='<div class="empty">Non raggiungibile.</div>'}
+}
+function ytPannello(){
+  const c=ytDati.canale,u=ytDati.ultimi[0],el=$('#r_yt');el.innerHTML='';
+  const a=document.createElement('div');a.textContent=(c.nascosti?'Iscritti nascosti':ytN(c.iscritti)+' iscritti')+' · '+ytN(c.views)+' visualizzazioni · '+ytN(c.video)+' video';el.appendChild(a);
+  if(u){const b=document.createElement('div');b.textContent='Ultimo: '+u.titolo.slice(0,48)+(u.titolo.length>48?'…':'');el.appendChild(b);
+    const d=document.createElement('div');d.textContent=ytN(u.views)+' views · '+ytN(u.like)+' like · '+ytN(u.commenti)+' commenti';el.appendChild(d)}
+}
+function ytFinestra(){
+  const b=$('#wb');b.style.whiteSpace='normal';
+  b.innerHTML='<div id="ytsum" class="l"></div>'+
+   '<div style="display:flex;gap:8px;margin:8px 0"><input id="ytq" class="ytin" placeholder="Cerca un video (es. Four Sticks, ultimo)…" autocomplete="off"><button class="sbtn" id="ytgo">CERCA</button></div>'+
+   '<div id="ytplay"></div><div id="ytlista"></div>';
+  $('#ytgo').onclick=ytCercaBtn;$('#ytq').addEventListener('keydown',e=>{if(e.key==='Enter')ytCercaBtn()});
+  ytAggiornaLista();ytMostraPlayer();
+  if(!ytDati)ytCarica(false);
+}
+function ytAggiornaLista(){
+  const s=$('#ytsum'),l=$('#ytlista');if(!s||!l||!ytDati)return;
+  const c=ytDati.canale;s.textContent=c.nome+': '+(c.nascosti?'iscritti nascosti':ytN(c.iscritti)+' iscritti')+' · '+ytN(c.views)+' visualizzazioni · '+ytN(c.video)+' video';
+  l.innerHTML='';
+  ytDati.ultimi.forEach(v=>{
+    const d=document.createElement('div');d.className='l';d.style.cursor='pointer';
+    d.innerHTML='<b style="display:block;font-weight:600"></b><span style="opacity:.7;font-size:12px"></span>';
+    d.firstChild.textContent='▶ '+v.titolo;
+    d.lastChild.textContent=ytN(v.views)+' visualizzazioni · '+ytN(v.like)+' like · '+ytN(v.commenti)+' commenti';
+    d.onclick=()=>ytApriVideo(v.id,v.titolo);l.appendChild(d);
+  });
+}
+function ytMostraPlayer(){
+  const p=$('#ytplay');if(!p)return;
+  if(!ytCur){p.innerHTML='';return}
+  p.innerHTML='<div style="position:relative;padding-top:56.25%;border-radius:10px;overflow:hidden;border:1px solid var(--dim)"><iframe src="https://www.youtube.com/embed/'+ytCur.id+'?autoplay=1&playsinline=1&rel=0" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="l" style="margin-top:6px"></div>';
+  p.lastChild.textContent=ytCur.titolo;
+}
+function ytApriVideo(id,titolo){
+  ytCur={id,titolo:titolo||''};
+  if(winK!=='youtube'){apri('youtube')}else{ytMostraPlayer()}
+  setTimeout(ytMostraPlayer,60);
+}
+async function ytCercaBtn(){
+  const q=$('#ytq').value.trim();if(!q)return;
+  $('#ytgo').textContent='…';
+  try{
+    const j=await chiama({azione:'youtube',comando:'cerca',testo:q});
+    if(j&&j.ok&&j.video)ytApriVideo(j.video.id,j.video.titolo+' ('+j.video.canale+')');else toast((j&&j.testo)||'Nessun risultato');
+  }catch(e){toast('Non raggiungibile')}
+  $('#ytgo').textContent='CERCA';
+}
 
 /* ---------- LED rosso ---------- */
 function vu(n){const l=$$('#vu i');l.forEach((e,i)=>e.classList.toggle('l',i<n));clearTimeout(vu.t);vu.t=setTimeout(()=>l.forEach(e=>e.classList.remove('l')),1600)}
@@ -535,6 +599,7 @@ const LOC={agenda:'#agendaP',prom:'#promP',sistema:'#sisP',memoria:'#memP',casa:
 const CTRL=['porta','stufa','boiler','tende','allarme'];
 function riempiFinestra(k){
   const b=$('#wb');b.innerHTML='';
+  if(k==='youtube'){ytFinestra();return}
   if(CTRL.indexOf(k)>=0){controlli(k);return}
   if(LOC[k]){[...$(LOC[k]).children].forEach((c,i)=>{if(i===0)return;const n=c.cloneNode(true);n.querySelectorAll('canvas').forEach(x=>x.remove());n.removeAttribute('id');b.appendChild(n)});return}
   const cd=datoCache(k);
@@ -550,8 +615,8 @@ function apri(k){
   $$('.tb[data-p]').forEach(p=>p.classList.toggle('on',p.dataset.p===k));
   aggiorna(k);
 }
-function aggiorna(k){if(k==='casa'||k==='clima'||CTRL.indexOf(k)>=0)caricaCasa(true);else if(LOC[k])caricaStato();else pannello(k,true)}
-function chiudi(){winK=null;$('#win').classList.remove('open');$$('.panel,.tb').forEach(p=>p.classList.remove('on'))}
+function aggiorna(k){if(k==='youtube'){ytCarica(true);return}if(k==='casa'||k==='clima'||CTRL.indexOf(k)>=0)caricaCasa(true);else if(LOC[k])caricaStato();else pannello(k,true)}
+function chiudi(){if(winK==='youtube')ytCur=null;winK=null;$('#win').classList.remove('open');$$('.panel,.tb').forEach(p=>p.classList.remove('on'))}
 $('#wx').onclick=chiudi;
 $('#wr').onclick=()=>{if(winK){vu(8);aggiorna(winK)}};
 $$('.panel').forEach(p=>p.addEventListener('click',()=>{vu(5);apri(p.dataset.k)}));
@@ -657,7 +722,7 @@ async function chiedi(q){
   setState('thinking');$('#cap').textContent='…';
   try{
     const j=await chiama({domanda:q,storia:storia.slice(-8)});
-    const r=pulisci(j.risposta);$('#cap').textContent=r;if(j.stats)aggiornaStats(j.stats,j.nuovi);
+    const mY=/youtu\.be\/([\w-]{11})/.exec(j.risposta||'');const r=pulisci(j.risposta).replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').trim();$('#cap').textContent=r;if(mY)ytApriVideo(mY[1],r);if(j.stats)aggiornaStats(j.stats,j.nuovi);
     storia.push({role:'user',text:q},{role:'model',text:r});
     parla(r);
     setTimeout(()=>caricaTutto(true),4000);
