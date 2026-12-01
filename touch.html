@@ -102,7 +102,7 @@ body.kb{overflow-y:auto}
 /* meteo */
 .mw{display:flex;flex-direction:column;gap:10px}
 .mnow{display:flex;align-items:center;gap:14px}
-.mi{width:64px;height:64px;flex:none;margin-top:-6px;overflow:visible;color:var(--c);filter:drop-shadow(0 0 7px var(--c))}
+.mi{width:52px;height:52px;flex:none;margin-top:-12px;margin-bottom:4px;overflow:visible;color:var(--c);filter:drop-shadow(0 0 7px var(--c))}
 .mi svg{width:100%;height:100%;display:block;overflow:visible}
 .mt{font-family:var(--sans);font-weight:200;font-size:38px;letter-spacing:.04em;line-height:1}
 .mc{font-size:11px;opacity:.85;margin-top:4px;line-height:1.3}
@@ -223,7 +223,6 @@ body.kb{overflow-y:auto}
 
   <div class="center">
     <canvas id="orbc"></canvas>
-    <div id="cnt">NEURONI 0 &middot; SINAPSI 0 &middot; CONVERSAZIONI 0</div>
     <div id="cap">Tocca il cerchio e parla.</div>
     <div class="inrow"><input id="txt" placeholder="Scrivi a Jarvis..." autocomplete="off"><button class="sbtn" id="bInv">INVIA</button></div>
   </div>
@@ -483,7 +482,6 @@ function aggiornaStats(st,nuovi){
   $('#nR').textContent=st.ricordi;$('#nC').textContent=st.conversazioni;$('#nG').textContent=st.giorni;
   costruisci(st.ricordi);
   $('#nS').textContent=archiN.length;
-  $('#cnt').textContent='NEURONI '+st.ricordi+' · SINAPSI '+archiN.length+' · CONVERSAZIONI '+st.conversazioni;
   (nuovi||[]).forEach((_,k)=>{const n=nodi[nodi.length-1-k];if(n&&n!==nodi[0])n.nuovo=1});
 }
 function mostraRecenti(){const u=$('#ult');u.innerHTML='';recenti.slice(-3).forEach(r=>{const d=document.createElement('div');d.textContent='◆ '+r;u.appendChild(d)})}
@@ -868,6 +866,18 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(e.shiftKey)chiud
   },{passive:true});
   document.addEventListener('touchend',e=>{if(e.touches.length===0){d0=0;fatto=false}},{passive:true});
 })();
+// trackpad (Mac): scorrimento orizzontale a due dita = chiude tutte le finestre
+(()=>{
+  let acc=0,t0=0,blocco=0;
+  document.addEventListener('wheel',e=>{
+    if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+    if(Object.keys(wins).length===0)return;
+    e.preventDefault();
+    const n=Date.now();if(n<blocco)return;
+    if(n-t0>600)acc=0;t0=n;acc+=e.deltaX;
+    if(Math.abs(acc)>220){acc=0;blocco=n+1200;chiudiTutte()}
+  },{passive:false});
+})();
 const NOMI_D={scene:'SCENE'};
 function domotica(n){
   if(CTRL.indexOf(n)>=0){apri(n);return}
@@ -1071,7 +1081,7 @@ function oraParlata(o){return o.slice(0,5).replace(':00','').replace(':',' e ')}
 function breve(t,n){t=pulisci(t).replace(/\s+/g,' ');return t.length>n?t.slice(0,n).replace(/[^.!?]*$/,'')||t.slice(0,n):t}
 function costruisciBriefing(){
   const p=[],nR=Number($('#nR').textContent)||0;
-  p.push(salutoOra()+' Stefano.'+(nR>0?' In memoria ho '+nR+' neuroni.':''));
+  p.push(salutoOra()+' Stefano. Tutti i sistemi sono operativi, come sempre in modo impeccabile.');
   const m=datoCache('meteo');if(m&&m.v)p.push(breve(righe(m.v).slice(0,2).join('. '),260));
   if(agendaDati||eventiTel){
     const ev=eventiAgenda().oggi.filter(e=>!e.passato);
@@ -1085,6 +1095,8 @@ function costruisciBriefing(){
   const gs=Object.keys(saluteDati).sort();
   if(gs.length){const u=saluteDati[gs[gs.length-1]];if(u&&u.passi!=null)p.push('Per la salute, hai registrato '+u.passi+' passi.')}
   if(ytDati&&ytDati.canale&&!ytDati.canale.nascosti)p.push('Il tuo canale YouTube ha '+ytDati.canale.iscritti+' iscritti.');
+  const chiusure=['Io sono qui, fammi sapere in cosa posso aiutarti.','Rimango in attesa di istruzioni, signore.','Come sempre, a sua completa disposizione. Prego, sorprendimi.','Ho già anticipato le sue richieste. Quasi tutte. Dica pure.','Il resto della giornata è nelle sue mani. Io resto qui, pronto.','Rimango in ascolto. Cerchi di non farmi aspettare troppo, ho un sacco di tempo libero.'];
+  p.push(chiusure[Math.floor(Math.random()*chiusure.length)]);
   return p.join(' ');
 }
 let avviato=false;
