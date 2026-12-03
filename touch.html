@@ -90,7 +90,9 @@ body.kb #orbc{width:84px}
 body.kb .top .sal,body.kb .top .stt{display:none}
 body.kb{overflow-y:auto}
 #orbc{width:min(100%,calc(100dvh - 340px),640px);min-width:220px;aspect-ratio:1;flex:none;cursor:pointer;display:block;margin:auto 0}
-#cap{font-size:12px;line-height:1.5;text-align:center;opacity:.92;min-height:3em;max-width:520px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;letter-spacing:.03em;user-select:text;-webkit-user-select:text}
+#cap{font-size:12px;line-height:1.5;text-align:center;opacity:.92;min-height:3em;max-width:520px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;letter-spacing:.03em;user-select:text;-webkit-user-select:text;cursor:pointer}
+#capMore{font-size:9px;letter-spacing:.3em;color:var(--c);opacity:0;height:12px;cursor:pointer;transition:opacity .3s;margin-top:-4px}
+#capMore.s{opacity:.75}
 .inrow{position:relative;z-index:5;display:flex;gap:8px;width:100%;max-width:520px;flex:none}
 .inrow input{border-radius:10px;flex:1;min-width:0;background:#041118;box-shadow:0 0 0 4px #02080c,0 6px 18px rgba(0,0,0,.7);border:1px solid var(--dim);color:var(--c);padding:10px;font:inherit;font-size:16px;outline:none;user-select:text;-webkit-user-select:text}
 .inrow input:focus{border-color:var(--c)}
@@ -224,6 +226,7 @@ body.kb{overflow-y:auto}
   <div class="center">
     <canvas id="orbc"></canvas>
     <div id="cap">Tocca il cerchio e parla.</div>
+    <div id="capMore">▾ TOCCA PER LEGGERE TUTTO</div>
     <div class="inrow"><input id="txt" placeholder="Scrivi a Jarvis..." autocomplete="off"><button class="sbtn" id="bInv">INVIA</button></div>
   </div>
 
@@ -285,7 +288,7 @@ body.kb{overflow-y:auto}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.0.6';
+const VERSIONE='11.0.7';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -320,7 +323,7 @@ function testa(){
 testa();setInterval(testa,20000);
 
 /* ---------- dati dei riquadri ---------- */
-const TIT={allarme:'ALLARME',porta:'PORTA',stufa:'STUFA A PELLET',boiler:'SCALDABAGNO',tende:'TENDE',casa:'CASA · STATO',clima:'CLIMA CASA',agenda:'EVENTI E PROSSIMI GIORNI',prom:'PROMEMORIA',memoria:'MEMORIA · RETE NEURALE',meteo:'METEO',spese:'SPESE DEL MESE',scadenze:'SCADENZE',compleanni:'COMPLEANNI E RICORRENZE',youtube:'YOUTUBE · 70s EMPIRE',casa:'CASA',sistema:'SISTEMA'};
+const TIT={allarme:'ALLARME',porta:'PORTA',stufa:'STUFA A PELLET',boiler:'SCALDABAGNO',tende:'TENDE',casa:'CASA · STATO',clima:'CLIMA CASA',agenda:'EVENTI E PROSSIMI GIORNI',prom:'PROMEMORIA',memoria:'MEMORIA · RETE NEURALE',risposta:'RISPOSTA DI JARVIS',meteo:'METEO',spese:'SPESE DEL MESE',scadenze:'SCADENZE',compleanni:'COMPLEANNI E RICORRENZE',youtube:'YOUTUBE · 70s EMPIRE',casa:'CASA',sistema:'SISTEMA'};
 const DOMANDE={
   scadenze:"Elenca le mie scadenze dei prossimi giorni, una per riga, con data. Solo l'elenco, niente introduzioni.",
   compleanni:"Quali compleanni e ricorrenze ho nei prossimi 30 giorni? Una per riga con la data. Solo l'elenco.",
@@ -846,6 +849,7 @@ function riempiFinestra(k){
   if(!wins[k])return;
   const b=wins[k].body;b.innerHTML='';b.style.whiteSpace='';
   if(k==='youtube'){ytFinestra();return}
+  if(k==='risposta'){const d=document.createElement('div');d.className='l';d.style.whiteSpace='pre-wrap';d.style.lineHeight='1.65';d.style.fontSize='15px';d.style.userSelect='text';d.style.webkitUserSelect='text';d.textContent=$('#cap').textContent;b.appendChild(d);return}
   if(k==='meteo'){meteoFinestra();return}
   if(CTRL.indexOf(k)>=0){controlli(k);return}
   if(LOC[k]){[...$(LOC[k]).children].forEach((c,i)=>{if(i===0)return;const n=c.cloneNode(true);n.querySelectorAll('canvas').forEach(x=>x.remove());n.removeAttribute('id');b.appendChild(n)});return}
@@ -855,7 +859,7 @@ function riempiFinestra(k){
   r.forEach(x=>{const d=document.createElement('div');d.className='l';d.textContent=x;b.appendChild(d)});
   if(cd){const s=document.createElement('div');s.className='l';s.style.opacity='.5';s.style.fontSize='11px';s.textContent='Aggiornato alle '+new Date(cd.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});b.appendChild(s)}
 }
-function aggiorna(k){if(k==='youtube'){ytCarica(true);return}if(k==='casa'||k==='clima'||CTRL.indexOf(k)>=0)caricaCasa(true);else if(LOC[k])caricaStato();else pannello(k,true)}
+function aggiorna(k){if(k==='risposta')return;if(k==='youtube'){ytCarica(true);return}if(k==='casa'||k==='clima'||CTRL.indexOf(k)>=0)caricaCasa(true);else if(LOC[k])caricaStato();else pannello(k,true)}
 function aggiornaAperte(){aperte().forEach(k=>{if(LOC[k]||k==='meteo')riempiFinestra(k)})}
 function mostraEsito(testo,k){const b=WB(k);const d=document.createElement('div');d.className='l';d.textContent=testo;b.insertBefore(d,b.firstChild)}
 function apri(k){
@@ -992,6 +996,14 @@ function parlaApple(t){
 /* ---------- voce / chat ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,storia=[];
+(()=>{
+  const cap=$('#cap'),mo=$('#capMore');
+  const apriR=()=>{const t=cap.textContent.trim();if(!t)return;if(wins.risposta){riempiFinestra('risposta');portaSopra('risposta')}else apri('risposta')};
+  cap.addEventListener('click',apriR);mo.addEventListener('click',apriR);
+  const ctrl=()=>{mo.classList.toggle('s',cap.scrollHeight>cap.clientHeight+2||cap.textContent.length>110);if(wins.risposta)riempiFinestra('risposta')};
+  new MutationObserver(ctrl).observe(cap,{childList:true,characterData:true,subtree:true});
+  addEventListener('resize',ctrl);
+})();
 async function chiedi(q){
   setState('thinking');$('#cap').textContent='…';
   try{
