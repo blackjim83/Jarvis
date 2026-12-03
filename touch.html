@@ -28,6 +28,25 @@ body>*{position:relative;z-index:1}
 .top h1{font-family:var(--sans);font-weight:200;font-size:clamp(22px,3.6vw,40px);letter-spacing:.5em;padding-left:.5em;text-shadow:0 0 22px var(--c),0 0 4px var(--c)}
 .top .sal{font-family:var(--sans);font-weight:300;font-size:clamp(11px,1.4vw,15px);letter-spacing:.18em;opacity:.85;margin-top:4px}
 .top .stt{font-size:10px;letter-spacing:.35em;margin-top:4px;opacity:.9}
+#avv{position:absolute;right:18px;top:50px;font-size:9px;letter-spacing:.22em;cursor:pointer;opacity:.55;padding:4px 0;z-index:3;user-select:none}#avv.on{opacity:.9}
+#amb{position:fixed;inset:0;z-index:80;background:#010609;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;opacity:0;transition:opacity 1.4s;cursor:pointer}
+#amb.s{display:flex}#amb.v{opacity:1}
+#amb .ac{font-family:var(--sans);font-weight:100;font-size:clamp(70px,19vw,230px);letter-spacing:.06em;line-height:1;color:var(--c);opacity:.5;text-shadow:0 0 40px var(--c)}
+#amb .ad{font-size:clamp(11px,1.6vw,18px);letter-spacing:.4em;opacity:.35}
+#amb .ar{display:flex;gap:3vw;justify-content:center;width:100%;margin-top:2vh}
+#amb .ar span{box-sizing:border-box;min-width:min(44vw,380px);text-align:center;font-size:clamp(12px,1.6vw,18px);letter-spacing:.2em;opacity:.5;border:1px solid var(--dim);border-radius:12px;padding:12px 14px}
+#amb .ar span.w{color:var(--warn);border-color:var(--warn);opacity:.8}
+#amb .aa{display:flex;gap:3vw;justify-content:center;flex-wrap:wrap;margin-top:3vh;width:100%;cursor:default}
+#amb .aa button{box-sizing:border-box;font:inherit;font-size:clamp(14px,1.9vw,22px);letter-spacing:.14em;min-width:min(44vw,380px);padding:0 14px;min-height:clamp(70px,11vh,110px);border-radius:16px;background:rgba(2,14,20,.9);color:var(--c);border:2px solid var(--c);box-shadow:0 0 28px var(--dim),inset 0 0 22px var(--dim);cursor:pointer}
+#amb .aa button.off{color:var(--warn);border-color:var(--warn);box-shadow:0 0 28px rgba(255,182,46,.25),inset 0 0 22px rgba(255,182,46,.12)}
+#amb .aa button:active{filter:brightness(1.6)}
+#amb .aa .cf{width:100%;text-align:center;font-size:clamp(14px,2vw,22px);letter-spacing:.14em;color:var(--warn)}
+#amb .al{font-size:clamp(9px,1.1vw,12px);letter-spacing:.25em;opacity:.4;margin-top:-1vh}
+#avvP{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 5vh);transform:translateX(-50%);z-index:90;display:none;gap:10px;align-items:center;justify-content:center;max-width:96vw;padding:6px 8px 6px 16px;border:1px solid rgba(255,182,46,.5);border-radius:999px;background:rgba(14,8,0,.9);color:var(--warn);font-size:clamp(10px,1.25vw,14px);letter-spacing:.24em;text-align:center;opacity:.8;white-space:nowrap}
+#avvP.s{display:flex}#avvP button{white-space:nowrap;font:inherit;font-size:clamp(9px,1.05vw,12px);letter-spacing:.14em;padding:7px 13px;border-radius:999px;background:transparent;color:var(--warn);border:1px solid var(--warn);cursor:pointer}
+#amb>*:not(.ah){transform:translate(var(--dx,0),var(--dy,0));transition:transform 3s}
+#amb .ah{position:absolute;bottom:5vh;font-size:clamp(15px,2vw,24px);letter-spacing:.34em;white-space:nowrap;font-weight:300;background:linear-gradient(100deg,rgba(25,227,240,.3) 0%,rgba(25,227,240,.3) 38%,#eaffff 50%,rgba(25,227,240,.3) 62%,rgba(25,227,240,.3) 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:shim 2.8s linear infinite;filter:drop-shadow(0 0 7px rgba(25,227,240,.5))}
+@keyframes shim{from{background-position:150% 0}to{background-position:-60% 0}}
 #ora{position:absolute;right:18px;top:14px;font-family:var(--sans);font-weight:200;font-size:clamp(18px,2.6vw,30px);letter-spacing:.1em;text-shadow:0 0 14px var(--c)}
 .mk{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 4px;font-size:10px;letter-spacing:.32em;color:var(--c,#22d3ee);opacity:.8}
 .mk i{width:46px;height:1px;background:linear-gradient(90deg,transparent,currentColor);opacity:.7}.mk i:last-child{transform:scaleX(-1)}
@@ -185,7 +204,7 @@ body.kb{overflow-y:auto}
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   .top .stt{display:none}#toast{bottom:100px}
 }
-@media(max-width:700px){.top{padding-top:34px}.top h1{font-size:19px;letter-spacing:.3em;padding-left:.3em}#ora{top:8px;right:12px;font-size:14px}#cfg{top:8px;left:12px;font-size:9px;padding:4px 0}}
+@media(max-width:700px){.top{padding-top:34px}.top h1{font-size:19px;letter-spacing:.3em;padding-left:.3em}#ora{top:8px;right:12px;font-size:14px}#avv{top:30px;right:12px;font-size:8px}#cfg{top:8px;left:12px;font-size:9px;padding:4px 0}}
 @media(min-width:640px) and (max-width:999px){
   #sx,#dx{display:grid;grid-template-columns:1fr 1fr;align-items:start}
 }
@@ -210,7 +229,7 @@ body.kb{overflow-y:auto}
 <body data-s="idle">
 <div id="boot"><div class="bt">J.A.R.V.I.S.</div><button id="bTap">TOCCA PER AVVIARE</button><div id="bl"></div><div class="bar"><i id="bi"></i></div></div>
 <div id="cfg" onclick="configura()">⚙ IMPOSTA</div>
-<div id="ora">--:--</div>
+<div id="ora">--:--</div><div id="avv" title="Avvisi vocali di casa">◉ AVVISI</div>
 <div class="top">
   <h1>J.A.R.V.I.S.</h1>
   <div class="mk"><i></i><b>MK&nbsp;II</b><span>·</span><em id="ver">BUILD</em><i></i></div>
@@ -289,12 +308,14 @@ body.kb{overflow-y:auto}
   </div>
 </div>
 
+<div id="amb"><div class="ac">--:--</div><div class="ad"></div><div class="ar"></div><div class="aa"></div><div class="al"></div><div class="ah">TOCCA PER SVEGLIARE JARVIS</div></div>
+<div id="avvP"><span id="avvT"></span><button id="avvOk">VA BENE COSÌ</button></div>
 <div id="wins"></div><button id="chiudiTutte">✕ CHIUDI TUTTE</button>
 <div id="toast"></div>
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.0.8';
+const VERSIONE='11.0.15';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -532,6 +553,7 @@ function renderCasa(){
   (statoC.sensori||[]).forEach(x=>rigaEv(k,x.nome.toUpperCase(),String(Math.round(x.temp*10)/10).replace('.',',')+'°C · '+x.umid+'%'));
   $('#casaAgg').textContent='AGGIORNATO '+new Date(statoC.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   if(!inConferma)aperte().forEach(k=>{if(k==='casa'||k==='clima'||CTRL.indexOf(k)>=0)riempiFinestra(k)});
+  try{controllaAvvisi()}catch(e){}
 }
 async function inviaComando(chiave,op,perc,conferma){
   const j=await chiama({azione:'domotica',comando:'esegui',chiave,op,perc,conferma:!!conferma});
@@ -559,12 +581,13 @@ function lanciaShortcut(nome){
   const ritorno=location.href.split('#')[0].split('?')[0];
   location.href='shortcuts://run-shortcut?name='+encodeURIComponent(nome)+'&x-success='+encodeURIComponent(ritorno);
 }
+function ricordaAllarme(op){put('j_alm',JSON.stringify({op,t:Date.now()}))}
 function allarme(v){
-  if(v==='On'){toast('ATTIVO L\'ALLARME…');lanciaShortcut('Jarvis Allarme On');return}
+  if(v==='On'){ricordaAllarme('On');toast('ATTIVO L\'ALLARME…');lanciaShortcut('Jarvis Allarme On');return}
   const kw=winK;inConferma=true;const b=WB(kw);b.innerHTML='';
   const d=document.createElement('div');d.className='l';d.style.fontSize='17px';d.textContent='Vuoi disattivare l\'allarme?';b.appendChild(d);
   const m=document.createElement('div');m.className='mini';
-  const si=document.createElement('button');si.textContent='CONFERMA';si.onclick=()=>{inConferma=false;toast('DISATTIVO L\'ALLARME…');lanciaShortcut('Jarvis Allarme Off')};
+  const si=document.createElement('button');si.textContent='CONFERMA';si.onclick=()=>{inConferma=false;ricordaAllarme('Off');toast('DISATTIVO L\'ALLARME…');lanciaShortcut('Jarvis Allarme Off')};
   const no=document.createElement('button');no.textContent='ANNULLA';no.onclick=()=>{inConferma=false;riempiFinestra(kw)};
   m.appendChild(si);m.appendChild(no);b.appendChild(m);
 }
@@ -1030,7 +1053,11 @@ let rec=null,storia=[];
   new MutationObserver(ctrl).observe(cap,{childList:true,characterData:true,subtree:true});
   addEventListener('resize',ctrl);
 })();
+const RE_VABENE=/(^|\s)(va bene così|va bene cosi|lascia(la)? (pure )?(aperta|sbloccata|stare)|è tutto a posto|tutto a posto|non importa|ok così|lascia perdere)(\s|$|[.,!?])/i;
 async function chiedi(q){
+  if(portaDa&&!portaOk&&RE_VABENE.test(q)&&$('#avvP').classList.contains('s')){
+    const t=portaVaBene(true);$('#cap').textContent=t;setState('speaking');parla(t);return;
+  }
   setState('thinking');$('#cap').textContent='…';
   try{
     const j=await chiama({domanda:q,storia:storia.slice(-8)});
@@ -1136,6 +1163,102 @@ function disegnaOrb(t){
 }
 requestAnimationFrame(disegnaOrb);
 
+/* ---------- AMBIENTE: standby notturno e avvisi vocali di casa ---------- */
+let avvOn=get('j_avv')!=='0',ultimoTocco=Date.now(),gestoFatto=false;
+function agAvv(){const e=$('#avv');e.textContent='◉ AVVISI VOCALI '+(avvOn?'ON':'OFF');e.classList.toggle('on',avvOn)}
+$('#avv').addEventListener('click',e=>{e.stopPropagation();avvOn=!avvOn;put('j_avv',avvOn?'1':'0');agAvv();toast(avvOn?'AVVISI VOCALI ATTIVI':'AVVISI VOCALI SPENTI');sbloccaAudio()});
+agAvv();
+const notte=()=>{const h=new Date().getHours();return h>=23||h<7};
+function ambDisegna(){
+  const a=$('#amb'),d=new Date();
+  a.querySelector('.ac').textContent=d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  a.querySelector('.ad').textContent=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
+  const r=a.querySelector('.ar');r.innerHTML='';
+  const chip=(t,w)=>{const x=document.createElement('span');x.textContent=t;if(w)x.className='w';r.appendChild(x)};
+  if(statoC){
+    const int=(statoC.sensori||[]).filter(x=>!/giardin|esterno|esterna|fuori|outdoor|terrazz|balcon|cortile/i.test(x.nome)&&typeof x.temp==='number');
+    if(int.length){
+      const mt=int.reduce((a,x)=>a+x.temp,0)/int.length,uu=int.filter(x=>typeof x.umid==='number'),mu=uu.length?uu.reduce((a,x)=>a+x.umid,0)/uu.length:null;
+      chip('TEMP. MEDIA '+(Math.round(mt*10)/10).toFixed(1).replace('.',',')+'°C');
+      if(mu!==null)chip('UMIDITÀ MEDIA '+Math.round(mu)+'%');
+    }
+  }
+  const dx=Math.round((Math.random()-.5)*28),dy=Math.round((Math.random()-.5)*28);a.style.setProperty('--dx',dx+'px');a.style.setProperty('--dy',dy+'px');
+}
+let ambConf=0;
+function ambAllarmeUI(){
+  const c=document.querySelector('#amb .aa'),l=document.querySelector('#amb .al');c.innerHTML='';
+  clearTimeout(ambConf);
+  const bt=(t,cl,f)=>{const b=document.createElement('button');b.textContent=t;if(cl)b.className=cl;b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();f()});c.appendChild(b)};
+  bt('ATTIVA ALLARME','',()=>allarme('On'));
+  bt('DISATTIVA ALLARME','off',()=>{
+    c.innerHTML='';const q=document.createElement('div');q.className='cf';q.textContent='VUOI DISATTIVARE L\'ALLARME?';c.appendChild(q);
+    bt('CONFERMA','off',()=>{ricordaAllarme('Off');toast('DISATTIVO L\'ALLARME…');lanciaShortcut('Jarvis Allarme Off')});
+    bt('ANNULLA','',ambAllarmeUI);
+    ambConf=setTimeout(ambAllarmeUI,10000);
+  });
+  let u=null;try{u=JSON.parse(get('j_alm')||'null')}catch(e){}
+  l.textContent=u?'ULTIMO COMANDO DA QUESTO SCHERMO: '+(u.op==='On'?'ALLARME ATTIVATO':'ALLARME DISATTIVATO')+' ALLE '+new Date(u.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';
+}
+function ambAccendi(){
+  if($('#boot')&&$('#boot').offsetParent)return;
+  const a=$('#amb');if(a.classList.contains('s'))return;
+  ambDisegna();ambAllarmeUI();a.classList.add('s');requestAnimationFrame(()=>requestAnimationFrame(()=>a.classList.add('v')));
+}
+function ambSpegni(){
+  const a=$('#amb');if(!a.classList.contains('s'))return;
+  a.classList.remove('v');setTimeout(()=>{if(!a.classList.contains('v'))a.classList.remove('s')},1400);
+}
+$('#amb').addEventListener('pointerdown',e=>{e.preventDefault();ultimoTocco=Date.now();sbloccaAudio();ambSpegni()});
+['pointerdown','keydown','wheel'].forEach(ev=>document.addEventListener(ev,()=>{ultimoTocco=Date.now();gestoFatto=true},{passive:true,capture:true}));
+setInterval(()=>{
+  const a=$('#amb');
+  if(a.classList.contains('s')&&a.classList.contains('v')){ambDisegna();return}
+  const lim=notte()?2:8;
+  if(Date.now()-ultimoTocco>lim*60e3&&document.body.dataset.s==='idle'&&!document.hidden)ambAccendi();
+},10000);
+// tiene lo schermo del tablet sempre acceso (dove il browser lo permette)
+let wl=null;
+async function tieniAcceso(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
+document.addEventListener('pointerdown',tieniAcceso,{once:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gestoFatto)tieniAcceso()});
+// avvisi vocali (la pagina controlla lo stato casa ogni 2 minuti)
+const avvisoVol={};let portaDa=0;
+function parlaAvviso(chiave,testo,pausaMin,silenzioNotte){
+  const n=Date.now();
+  if(n-(avvisoVol[chiave]||0)<pausaMin*60e3)return;
+  if(!avvOn||!gestoFatto||document.hidden)return;
+  if(silenzioNotte&&notte())return;
+  if(document.body.dataset.s!=='idle')return;
+  avvisoVol[chiave]=n;
+  ambSpegni();toast('AVVISO CASA');
+  $('#cap').textContent=testo;setState('speaking');parla(testo);
+}
+let portaOk=false;
+function mostraAvvP(t){$('#avvT').textContent=t;$('#avvP').classList.add('s')}
+function nascondiAvvP(){$('#avvP').classList.remove('s')}
+function portaVaBene(vocale){
+  portaOk=true;nascondiAvvP();
+  const t='Come desidera, signore. Non glielo chiederò più, finché la porta non verrà richiusa.';
+  toast('VA BENE: NON INSISTO PIÙ');if(vocale)return t;
+  $('#cap').textContent=t;if(document.body.dataset.s==='idle'){setState('speaking');parla(t)}
+}
+$('#avvOk').addEventListener('click',()=>{sbloccaAudio();portaVaBene(false)});
+function controllaAvvisi(){
+  if(!statoC)return;
+  const n=Date.now();
+  if(statoC.porta==='unlocked'){if(!portaDa)portaDa=n}else{portaDa=0;portaOk=false;delete avvisoVol.porta;nascondiAvvP()}
+  const min=portaDa?(n-portaDa)/60e3:0;
+  if(portaDa&&min>=60&&!portaOk){
+    const ore=Math.floor(min/60),m=Math.round(min%60);
+    const durata=ore+(ore===1?' ora':' ore')+(m>=5?' e '+m+' minuti':'');
+    const t='Signore, la porta d\'ingresso risulta sbloccata da '+durata+'. Desidera che faccia qualcosa? Se va bene così, me lo dica oppure tocchi il pulsante sullo schermo.';
+    const prima=avvisoVol.porta;
+    parlaAvviso('porta',t,30,false);
+    if(avvisoVol.porta&&avvisoVol.porta!==prima)mostraAvvP('PORTA SBLOCCATA DA '+durata.toUpperCase());
+  }
+  if(statoC.boiler==='off')parlaAvviso('boiler','Signore, lo scaldabagno risulta spento. Temo che la doccia di domani mattina non sarà all\'altezza delle sue aspettative.',90,true);
+}
 /* ---------- AVVIO: schermata + lettura dei dati ---------- */
 function bootRiga(t,esito){const d=document.createElement('div');d.appendChild(document.createTextNode(t));
   if(esito){d.appendChild(document.createTextNode(' '));const b=document.createElement('b');b.textContent=esito;d.appendChild(b)}
