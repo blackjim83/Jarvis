@@ -315,7 +315,7 @@ body.kb{overflow-y:auto}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.0.15';
+const VERSIONE='11.0.17';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -998,13 +998,28 @@ function tagliaVoce(t,max){
 async function ottieniAudio(testo){
   let ultimo='';
   for(let k=0;k<3;k++){
-    try{const j=await chiama({azione:'voce',testo:testo});if(j.audio)return j.audio;ultimo=j.errore||'nessun audio ricevuto'}catch(e){ultimo=e.message}
+    try{const j=await chiama({azione:'voce',testo:testo,sussurro:sottovoce()});if(j.audio)return j.audio;ultimo=j.errore||'nessun audio ricevuto'}catch(e){ultimo=e.message}
     if(/429|RESOURCE_EXHAUSTED|quota/i.test(ultimo))break;
     await sleep(1500);
   }
   throw new Error(String(ultimo).slice(0,200));
 }
+// voce a bassa voce di notte (23-7): abbassa il volume direttamente nei dati audio, funziona anche su iPad
+function attenua(b64,f){
+  try{
+    const bin=atob(b64),n=bin.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=bin.charCodeAt(i);
+    let o=12;while(o+8<n){const id=String.fromCharCode(u[o],u[o+1],u[o+2],u[o+3]),sz=u[o+4]|u[o+5]<<8|u[o+6]<<16|u[o+7]<<24;
+      if(id==='data'){const fine=Math.min(n,o+8+sz);for(let i=o+8;i+1<fine;i+=2){let v=(u[i]|u[i+1]<<8);if(v&32768)v-=65536;v=Math.round(v*f);u[i]=v&255;u[i+1]=(v>>8)&255}break}
+      o+=8+sz+(sz&1)}
+    let out='';const C=0x8000;for(let i=0;i<n;i+=C)out+=String.fromCharCode.apply(null,u.subarray(i,i+C));
+    return btoa(out);
+  }catch(e){return b64}
+}
+const VOL_NOTTE=.5;
+// a bassa voce: di notte (23-7) oppure forzato aggiungendo ?sussurro=1 all'indirizzo (per fare la prova)
+const sottovoce=()=>/[?&]sussurro=1/.test(location.search)||(typeof notte==='function'&&notte());
 function suona(b64){
+  if(sottovoce())b64=attenua(b64,VOL_NOTTE);
   return new Promise((res,rej)=>{
     fermaCorrente=res;
     player.onplay=()=>setState('speaking');
@@ -1036,7 +1051,7 @@ async function parla(t){
 }
 function parlaApple(t){
   try{
-    const u=new SpeechSynthesisUtterance(pulisci(t));u.lang='it-IT';u.voice=vocePreferita();
+    const u=new SpeechSynthesisUtterance(pulisci(t));u.lang='it-IT';u.voice=vocePreferita();if(sottovoce()){u.volume=.3;u.rate=.92}
     u.onstart=()=>setState('speaking');u.onend=u.onerror=()=>setState('idle');
     speechSynthesis.cancel();speechSynthesis.speak(u);
   }catch(e){setState('idle')}
