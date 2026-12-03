@@ -285,7 +285,7 @@ body.kb{overflow-y:auto}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.0.5';
+const VERSIONE='11.0.6';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -801,15 +801,36 @@ function portaSopra(k){
   winK=k;wins[k].el.style.zIndex=++zTop;
   aperte().forEach(x=>wins[x].el.classList.toggle('foc',x===k));
 }
+function posizionaFinestra(el,n){
+  const phone=innerWidth<700,vert=innerHeight>innerWidth;
+  const W=Math.min(560,innerWidth*(vert&&!phone?.86:.92));
+  el.style.width=W+'px';
+  const dx=phone?(n%4)*8:(vert?(n%5)*26-52:((n%5)-2)*46);
+  const dy=phone?18:(vert?34:30);
+  let left=(innerWidth-W)/2+dx;
+  left=Math.max(6,Math.min(left,innerWidth-W-6));
+  let top=innerHeight*(vert&&!phone?.07:.1)+(n%5)*dy;
+  top=Math.max(8,Math.min(top,innerHeight-240));
+  el.style.left=left+'px';el.style.top=top+'px';
+  el.style.maxHeight=Math.max(240,innerHeight-top-96)+'px';
+}
+let ultVert=innerHeight>innerWidth;
+function riordinaFinestre(){
+  const v=innerHeight>innerWidth,k=aperte();
+  if(v!==ultVert){ultVert=v;k.forEach((x,i)=>posizionaFinestra(wins[x].el,i));return}
+  k.forEach(x=>{const el=wins[x].el,W=el.offsetWidth;
+    el.style.left=Math.max(6,Math.min(el.offsetLeft,innerWidth-W-6))+'px';
+    const t=Math.max(8,Math.min(el.offsetTop,innerHeight-240));el.style.top=t+'px';
+    el.style.maxHeight=Math.max(240,innerHeight-t-96)+'px'});
+}
+let tRiord;
+const pianifica=()=>{clearTimeout(tRiord);tRiord=setTimeout(riordinaFinestre,250)};
+addEventListener('resize',pianifica);addEventListener('orientationchange',pianifica);
 function creaFinestra(k){
   const el=document.createElement('div');el.className='win';el.dataset.k=k;
   el.innerHTML='<div class="wh"><em></em><span><b class="wr">AGGIORNA</b><b class="wx">CHIUDI</b></span></div><div class="wb"></div>';
   el.querySelector('em').textContent=TIT[k]||k.toUpperCase();
-  const n=aperte().length,phone=innerWidth<700;
-  const W=Math.min(560,innerWidth*.92);
-  el.style.left=Math.max(4,(innerWidth-W)/2+(phone?(n%4)*8:((n%5)-2)*46))+'px';
-  el.style.top=Math.max(8,Math.min(innerHeight*(phone?.1:.1)+(n%5)*(phone?18:30),innerHeight-220))+'px';
-  el.style.maxHeight=Math.max(240,innerHeight-parseFloat(el.style.top)-96)+'px';
+  posizionaFinestra(el,aperte().length);
   $('#wins').appendChild(el);
   wins[k]={el,body:el.querySelector('.wb')};
   el.addEventListener('pointerdown',()=>portaSopra(k),true);
