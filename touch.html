@@ -28,6 +28,7 @@ body>*{position:relative;z-index:1}
 .top h1{font-family:var(--sans);font-weight:200;font-size:clamp(22px,3.6vw,40px);letter-spacing:.5em;padding-left:.5em;text-shadow:0 0 22px var(--c),0 0 4px var(--c)}
 .top .sal{font-family:var(--sans);font-weight:300;font-size:clamp(11px,1.4vw,15px);letter-spacing:.18em;opacity:.85;margin-top:4px}
 .top .stt{font-size:10px;letter-spacing:.35em;margin-top:4px;opacity:.9}
+#sint{position:absolute;right:18px;top:68px;font-size:9px;letter-spacing:.22em;cursor:pointer;opacity:.55;padding:4px 0;z-index:3;user-select:none;display:none}
 #avv{position:absolute;right:18px;top:50px;font-size:9px;letter-spacing:.22em;cursor:pointer;opacity:.55;padding:4px 0;z-index:3;user-select:none}#avv.on{opacity:.9}
 #amb{position:fixed;inset:0;z-index:80;background:#010609;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;opacity:0;transition:opacity 1.4s;cursor:pointer}
 #amb.s{display:flex}#amb.v{opacity:1}
@@ -204,7 +205,7 @@ body.kb{overflow-y:auto}
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   .top .stt{display:none}#toast{bottom:100px}
 }
-@media(max-width:700px){.top{padding-top:34px}.top h1{font-size:19px;letter-spacing:.3em;padding-left:.3em}#ora{top:8px;right:12px;font-size:14px}#avv{top:30px;right:12px;font-size:8px}#cfg{top:8px;left:12px;font-size:9px;padding:4px 0}}
+@media(max-width:700px){.top{padding-top:34px}.top h1{font-size:19px;letter-spacing:.3em;padding-left:.3em}#ora{top:8px;right:12px;font-size:14px}#avv{top:30px;right:12px;font-size:8px}#sint{top:44px;right:12px;font-size:8px}#cfg{top:8px;left:12px;font-size:9px;padding:4px 0}}
 @media(min-width:640px) and (max-width:999px){
   #sx,#dx{display:grid;grid-template-columns:1fr 1fr;align-items:start}
 }
@@ -229,7 +230,7 @@ body.kb{overflow-y:auto}
 <body data-s="idle">
 <div id="boot"><div class="bt">J.A.R.V.I.S.</div><button id="bTap">TOCCA PER AVVIARE</button><div id="bl"></div><div class="bar"><i id="bi"></i></div></div>
 <div id="cfg" onclick="configura()">⚙ IMPOSTA</div>
-<div id="ora">--:--</div><div id="avv" title="Avvisi vocali di casa">◉ AVVISI</div>
+<div id="ora">--:--</div><div id="avv" title="Avvisi vocali di casa">◉ AVVISI</div><div id="sint">⛶ SCHERMO INTERO</div>
 <div class="top">
   <h1>J.A.R.V.I.S.</h1>
   <div class="mk"><i></i><b>MK&nbsp;II</b><span>·</span><em id="ver">BUILD</em><i></i></div>
@@ -315,7 +316,7 @@ body.kb{overflow-y:auto}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.0.17';
+const VERSIONE='11.0.17.1';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -1178,6 +1179,15 @@ function disegnaOrb(t){
 }
 requestAnimationFrame(disegnaOrb);
 
+/* ---------- SCHERMO INTERO (nasconde barra di stato e barre del browser dove iPad lo consente) ---------- */
+(()=>{
+  const el=document.documentElement,rf=el.requestFullscreen||el.webkitRequestFullscreen,b=$('#sint');
+  const attivo=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  const agg=()=>{b.style.display=(rf&&!attivo()&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)?'block':'none'};
+  agg();
+  b.addEventListener('click',e=>{e.stopPropagation();try{const r=rf.call(el);if(r&&r.catch)r.catch(()=>toast('SCHERMO INTERO NON DISPONIBILE'))}catch(x){toast('SCHERMO INTERO NON DISPONIBILE')}});
+  document.addEventListener('fullscreenchange',agg);document.addEventListener('webkitfullscreenchange',agg);
+})();
 /* ---------- AMBIENTE: standby notturno e avvisi vocali di casa ---------- */
 let avvOn=get('j_avv')!=='0',ultimoTocco=Date.now(),gestoFatto=false;
 function agAvv(){const e=$('#avv');e.textContent='◉ AVVISI VOCALI '+(avvOn?'ON':'OFF');e.classList.toggle('on',avvOn)}
