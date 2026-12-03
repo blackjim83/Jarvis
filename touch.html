@@ -150,6 +150,12 @@ body.kb{overflow-y:auto}
   border:1px solid var(--dim);border-radius:18px;background:rgba(2,14,20,.84);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 12px 40px rgba(0,0,0,.6);animation:pop .22s ease-out}
 .win.foc{border-color:var(--c);box-shadow:0 0 40px var(--dim),0 20px 60px rgba(0,0,0,.7)}
 @keyframes pop{from{opacity:0;transform:scale(.95)}}
+.win.via{animation:via .5s cubic-bezier(.5,0,.9,.4) forwards;pointer-events:none}
+@keyframes via{0%{opacity:1;transform:none;filter:none}25%{opacity:1;filter:drop-shadow(0 0 18px var(--c)) brightness(1.5)}100%{opacity:0;transform:translateX(var(--dx)) perspective(900px) rotateY(55deg) scale(.82);filter:blur(7px) drop-shadow(0 0 30px var(--c))}}
+.sweep{position:fixed;top:0;bottom:0;width:90px;left:-100px;z-index:60;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.0) 20%,var(--c) 50%,transparent);opacity:.5;filter:blur(6px);animation:sw .6s ease-out forwards}
+.sweep.sx{left:auto;right:-100px;animation-name:swx}
+@keyframes sw{to{transform:translateX(calc(100vw + 200px))}}
+@keyframes swx{to{transform:translateX(calc(-100vw - 200px))}}
 .wh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--dim);font-size:11px;letter-spacing:.3em;cursor:grab;touch-action:none;gap:8px}
 .wh em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wh span{display:flex;gap:10px;flex:none}
@@ -288,7 +294,7 @@ body.kb{overflow-y:auto}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.0.7';
+const VERSIONE='11.0.8';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -875,25 +881,45 @@ function chiudi(k){
   if(resto.length){let top=resto[0];resto.forEach(x=>{if(+wins[x].el.style.zIndex>+wins[top].el.style.zIndex)top=x});portaSopra(top)}
   segnaAperte();
 }
-function chiudiTutte(){
-  if(!aperte().length)return;
-  ytCur=null;aperte().forEach(k=>{wins[k].el.remove();delete wins[k]});winK=null;segnaAperte();vu(8);toast('FINESTRE CHIUSE');
+let sweepInCorso=false;
+function chiudiTutte(dir){
+  if(!aperte().length||sweepInCorso)return;
+  dir=dir||1;sweepInCorso=true;
+  const ks=aperte(),tutte=ks.map(k=>wins[k].el);
+  ytCur=null;
+  // scia luminosa che attraversa lo schermo, poi i pannelli olografici vengono spazzati via
+  const sc=document.createElement('div');sc.className='sweep'+(dir<0?' sx':'');document.body.appendChild(sc);
+  tutte.forEach((el,i)=>{el.style.setProperty('--dx',(dir*(innerWidth*.7+i*40))+'px');el.style.animationDelay=(i*55)+'ms';el.classList.add('via')});
+  vu(8);
+  setTimeout(()=>{
+    ks.forEach(k=>{if(wins[k]){wins[k].el.remove();delete wins[k]}});
+    winK=null;segnaAperte();sc.remove();sweepInCorso=false;toast('SCHERMO LIBERO');
+  },520+ks.length*55);
 }
 function apriOChiudi(k){if(wins[k]&&winK===k)chiudi(k);else apri(k)}
-$('#chiudiTutte').onclick=chiudiTutte;
+$('#chiudiTutte').onclick=()=>chiudiTutte(1);
 $$('.panel').forEach(p=>p.addEventListener('click',()=>{vu(5);apriOChiudi(p.dataset.k)}));
 $$('.tb[data-p]').forEach(b=>b.addEventListener('click',()=>{vu(8);apriOChiudi(b.dataset.p)}));
 $$('.tb[data-d]').forEach(b=>b.addEventListener('click',()=>{vu(3);domotica(b.dataset.d)}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(e.shiftKey)chiudiTutte();else chiudi()}});
-// gesto: tre o più dita appoggiate e allargate (come aprire la mano) = chiude tutte le finestre
+// gesti (touch): 1) due o più dita che spazzano lo schermo da lato a lato, 2) tre o più dita allargate come aprire la mano
 (()=>{
-  let d0=0,fatto=false;
-  const dist=t=>{let cx=0,cy=0;for(let i=0;i<t.length;i++){cx+=t[i].clientX;cy+=t[i].clientY}cx/=t.length;cy/=t.length;let m=0;for(let i=0;i<t.length;i++)m+=Math.hypot(t[i].clientX-cx,t[i].clientY-cy);return m/t.length};
-  document.addEventListener('touchstart',e=>{if(e.touches.length>=3){d0=dist(e.touches);fatto=false}},{passive:true});
+  let d0=0,fatto=false,st=null;
+  const cen=t=>{let x=0,y=0;for(let i=0;i<t.length;i++){x+=t[i].clientX;y+=t[i].clientY}return{x:x/t.length,y:y/t.length}};
+  const dist=t=>{const c=cen(t);let m=0;for(let i=0;i<t.length;i++)m+=Math.hypot(t[i].clientX-c.x,t[i].clientY-c.y);return m/t.length};
+  const inizia=t=>{if(t.length>=2){const c=cen(t);st={x:c.x,y:c.y,t:Date.now(),d:dist(t)}}else st=null;if(t.length>=3){d0=dist(t)}fatto=false};
+  document.addEventListener('touchstart',e=>inizia(e.touches),{passive:true});
   document.addEventListener('touchmove',e=>{
-    if(e.touches.length>=3&&d0>0&&!fatto){const d=dist(e.touches);if(d>d0*1.3&&d-d0>30){fatto=true;chiudiTutte()}}
+    if(fatto)return;const t=e.touches;
+    if(t.length>=3&&d0>0){const d=dist(t);if(d>d0*1.3&&d-d0>30){fatto=true;chiudiTutte(1);return}}
+    if(t.length>=2&&st){
+      const c=cen(t),dx=c.x-st.x,dy=c.y-st.y,dt=Date.now()-st.t,dd=dist(t);
+      if(dt>1400){st={x:c.x,y:c.y,t:Date.now(),d:dd};return}
+      if(Math.abs(dx)>110&&Math.abs(dx)>Math.abs(dy)*1.4&&Math.abs(dd-st.d)<st.d*.35+25){fatto=true;chiudiTutte(dx>0?1:-1)}
+    }
   },{passive:true});
-  document.addEventListener('touchend',e=>{if(e.touches.length===0){d0=0;fatto=false}},{passive:true});
+  document.addEventListener('touchend',e=>{if(e.touches.length===0){d0=0;fatto=false;st=null}else inizia(e.touches)},{passive:true});
+  document.addEventListener('touchcancel',()=>{d0=0;fatto=false;st=null},{passive:true});
 })();
 // trackpad (Mac): scorrimento orizzontale a due dita = chiude tutte le finestre
 (()=>{
@@ -904,7 +930,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(e.shiftKey)chiud
     e.preventDefault();
     const n=Date.now();if(n<blocco)return;
     if(n-t0>600)acc=0;t0=n;acc+=e.deltaX;
-    if(Math.abs(acc)>220){acc=0;blocco=n+1200;chiudiTutte()}
+    if(Math.abs(acc)>220){acc=0;blocco=n+1200;chiudiTutte(e.deltaX<0?1:-1)}
   },{passive:false});
 })();
 const NOMI_D={scene:'SCENE'};
