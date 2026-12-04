@@ -42,7 +42,19 @@ body>*{position:relative;z-index:1}
 #amb .aa button.off{color:var(--warn);border-color:var(--warn);box-shadow:0 0 28px rgba(255,182,46,.25),inset 0 0 22px rgba(255,182,46,.12)}
 #amb .aa button:active{filter:brightness(1.6)}
 #amb .aa .cf{width:100%;text-align:center;font-size:clamp(14px,2vw,22px);letter-spacing:.14em;color:var(--warn)}
+#amb .an{margin-top:2vh;cursor:default}
+#amb .an button{box-sizing:border-box;font:inherit;font-size:clamp(11px,1.4vw,16px);letter-spacing:.3em;min-width:min(60vw,520px);padding:14px;border-radius:14px;background:rgba(2,14,20,.9);color:var(--c);border:1px solid var(--dim);opacity:.8;cursor:pointer}
+#amb .ay{font-size:clamp(9px,1.1vw,13px);letter-spacing:.3em;opacity:.35;margin-top:.5vh;text-align:center}
+#amb.rosso .ac{color:var(--warn);text-shadow:0 0 40px var(--warn)}
+#snd{position:absolute;left:18px;top:50px;font-size:9px;letter-spacing:.22em;cursor:pointer;opacity:.55;padding:4px 0;z-index:3;user-select:none}
 #amb .al{font-size:clamp(9px,1.1vw,12px);letter-spacing:.25em;opacity:.4;margin-top:-1vh}
+#pn{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(0,4,8,.78)}
+#pn.s{display:flex}
+#pn .pc{width:min(92vw,520px);padding:26px 22px;border:2px solid var(--c);border-radius:20px;background:rgba(2,14,20,.97);box-shadow:0 0 50px var(--dim);text-align:center}
+#pn .pt{font-size:clamp(15px,2.2vw,20px);line-height:1.5;letter-spacing:.06em;margin-bottom:20px}
+#pn .pb{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#pn .pb button{font:inherit;font-size:14px;letter-spacing:.16em;padding:16px 22px;min-width:150px;border-radius:14px;background:transparent;color:var(--c);border:1px solid var(--c);cursor:pointer}
+#pn .pb button.w{color:var(--warn);border-color:var(--warn)}
 #avvP{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 5vh);transform:translateX(-50%);z-index:90;display:none;gap:10px;align-items:center;justify-content:center;max-width:96vw;padding:6px 8px 6px 16px;border:1px solid rgba(255,182,46,.5);border-radius:999px;background:rgba(14,8,0,.9);color:var(--warn);font-size:clamp(10px,1.25vw,14px);letter-spacing:.24em;text-align:center;opacity:.8;white-space:nowrap}
 #avvP.s{display:flex}#avvP button{white-space:nowrap;font:inherit;font-size:clamp(9px,1.05vw,12px);letter-spacing:.14em;padding:7px 13px;border-radius:999px;background:transparent;color:var(--warn);border:1px solid var(--warn);cursor:pointer}
 #amb>*:not(.ah){transform:translate(var(--dx,0),var(--dy,0));transition:transform 3s}
@@ -205,7 +217,7 @@ body.kb{overflow-y:auto}
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   .top .stt{display:none}#toast{bottom:100px}
 }
-@media(max-width:700px){.top{padding-top:34px}.top h1{font-size:19px;letter-spacing:.3em;padding-left:.3em}#ora{top:8px;right:12px;font-size:14px}#avv{top:30px;right:12px;font-size:8px}#sint{top:44px;right:12px;font-size:8px}#cfg{top:8px;left:12px;font-size:9px;padding:4px 0}}
+@media(max-width:700px){.top{padding-top:34px}.top h1{font-size:19px;letter-spacing:.3em;padding-left:.3em}#ora{top:8px;right:12px;font-size:14px}#avv{top:30px;right:12px;font-size:8px}#sint{top:44px;right:12px;font-size:8px}#snd{top:30px;left:12px;font-size:8px;display:none}#cfg{top:8px;left:12px;font-size:9px;padding:4px 0}}
 @media(min-width:640px) and (max-width:999px){
   #sx,#dx{display:grid;grid-template-columns:1fr 1fr;align-items:start}
 }
@@ -230,7 +242,7 @@ body.kb{overflow-y:auto}
 <body data-s="idle">
 <div id="boot"><div class="bt">J.A.R.V.I.S.</div><button id="bTap">TOCCA PER AVVIARE</button><div id="bl"></div><div class="bar"><i id="bi"></i></div></div>
 <div id="cfg" onclick="configura()">⚙ IMPOSTA</div>
-<div id="ora">--:--</div><div id="avv" title="Avvisi vocali di casa">◉ AVVISI</div><div id="sint">⛶ SCHERMO INTERO</div>
+<div id="ora">--:--</div><div id="avv" title="Avvisi vocali di casa">◉ AVVISI</div><div id="snd">♪ SUONI</div><div id="sint">⛶ SCHERMO INTERO</div>
 <div class="top">
   <h1>J.A.R.V.I.S.</h1>
   <div class="mk"><i></i><b>MK&nbsp;II</b><span>·</span><em id="ver">BUILD</em><i></i></div>
@@ -306,17 +318,19 @@ body.kb{overflow-y:auto}
     <button class="tb dom" data-d="stufa"><svg viewBox="0 0 24 24"><path d="M12 3c1 3 4 4 4 8a4 4 0 01-8 0c0-1.5.6-2.5 1.5-3.5M5 21h14M7 21v-3h10v3"/></svg>STUFA</button>
     <button class="tb dom" data-d="boiler"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 8v5M10 11l2 2 2-2M9 21v1M15 21v1"/></svg><span style="letter-spacing:.06em">SCALDABAGNO</span></button>
     <button class="tb dom" data-d="allarme"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>ALLARME</button>
+    <button class="tb" id="bNotte"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>NOTTE</button>
   </div>
 </div>
 
-<div id="amb"><div class="ac">--:--</div><div class="ad"></div><div class="ar"></div><div class="aa"></div><div class="al"></div><div class="ah">TOCCA PER SVEGLIARE JARVIS</div></div>
+<div id="amb"><div class="ac">--:--</div><div class="ad"></div><div class="ar"></div><div class="ay"></div><div class="aa"></div><div class="al"></div><div class="an"><button id="ambNotte">☾ PROTOCOLLO NOTTE</button></div><div class="ah">TOCCA PER SVEGLIARE JARVIS</div></div>
+<div id="pn"><div class="pc"><div class="pt"></div><div class="pb"></div></div></div>
 <div id="avvP"><span id="avvT"></span><button id="avvOk">VA BENE COSÌ</button></div>
 <div id="wins"></div><button id="chiudiTutte">✕ CHIUDI TUTTE</button>
 <div id="toast"></div>
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.0.17.2';
+const VERSIONE='11.1.1';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -325,7 +339,7 @@ let cfg={url:get('j_url'),code:get('j_code')};
 const NOMI={idle:'STANDBY',listening:'TI ASCOLTO',thinking:'ELABORAZIONE',speaking:'RISPOSTA'};
 const COLORI={idle:'#19e3f0',listening:'#4dffb0',thinking:'#ffb62e',speaking:'#19e3f0'};
 let COL=COLORI.idle;
-function setState(s){document.body.dataset.s=s;COL=COLORI[s];$('#stato').textContent=NOMI[s]}
+function setState(s){document.body.dataset.s=s;COL=(typeof allertaRossa!=='undefined'&&allertaRossa)?'#ff4a3d':COLORI[s];$('#stato').textContent=NOMI[s]}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('s');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('s'),2600)}
 function srv(n,s){const e=$('#s_'+n);if(e)e.className=s}
 
@@ -623,7 +637,7 @@ async function ytCarica(forza){
   if(!cfg.url||!cfg.code){$('#r_yt').innerHTML='<div class="empty">Tocca ⚙ IMPOSTA in alto a sinistra.</div>';return}
   try{
     const j=await chiama({azione:'youtube',comando:'stato',forza:!!forza});
-    if(j&&j.ok){ytDati=j;ytPannello();if(wins.youtube)ytAggiornaLista()}
+    if(j&&j.ok){ytDati=j;ytPannello();if(wins.youtube)ytAggiornaLista();try{controlloYT()}catch(e){}}
     else if(!ytDati)$('#r_yt').innerHTML='<div class="empty">'+((j&&j.testo)||'Non disponibile.')+'</div>';
   }catch(e){if(!ytDati)$('#r_yt').innerHTML='<div class="empty">Non raggiungibile.</div>'}
 }
@@ -1071,6 +1085,9 @@ let rec=null,storia=[];
 })();
 const RE_VABENE=/(^|\s)(va bene così|va bene cosi|lascia(la)? (pure )?(aperta|sbloccata|stare)|è tutto a posto|tutto a posto|non importa|ok così|lascia perdere)(\s|$|[.,!?])/i;
 async function chiedi(q){
+  if(RE_NOTTE.test(q)){protocolloNotte();return}
+  if(RE_MATT.test(q)){protocolloMattina();return}
+  if(RE_RAPP.test(q)){rapportoStato();return}
   if(portaDa&&!portaOk&&RE_VABENE.test(q)&&$('#avvP').classList.contains('s')){
     const t=portaVaBene(true);$('#cap').textContent=t;setState('speaking');parla(t);return;
   }
@@ -1179,14 +1196,17 @@ function disegnaOrb(t){
 }
 requestAnimationFrame(disegnaOrb);
 
-/* ---------- SCHERMO INTERO (nasconde barra di stato e barre del browser dove iPad lo consente) ---------- */
+/* ---------- SCHERMO INTERO (automatico al primo tocco, solo da Safari) ---------- */
 (()=>{
-  const el=document.documentElement,rf=el.requestFullscreen||el.webkitRequestFullscreen,b=$('#sint');
+  const el=document.documentElement,rf=el.requestFullscreen||el.webkitRequestFullscreen,ex=document.exitFullscreen||document.webkitExitFullscreen,b=$('#sint');
   const attivo=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
-  const agg=()=>{b.style.display=(rf&&!attivo()&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)?'block':'none'};
-  agg();
-  b.addEventListener('click',e=>{e.stopPropagation();try{const r=rf.call(el);if(r&&r.catch)r.catch(()=>toast('SCHERMO INTERO NON DISPONIBILE'))}catch(x){toast('SCHERMO INTERO NON DISPONIBILE')}});
-  document.addEventListener('fullscreenchange',agg);document.addEventListener('webkitfullscreenchange',agg);
+  const dispo=()=>!!rf&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone;
+  let auto=get('j_fs')!=='0';
+  const testo=()=>{b.textContent='⛶ SCHERMO INTERO '+(auto?'AUTO':'OFF');b.style.opacity=auto?'.9':'.55'};
+  if(dispo()){b.style.display='block';testo()}
+  const entra=()=>{try{const r=rf.call(el);if(r&&r.catch)r.catch(()=>{})}catch(x){}};
+  b.addEventListener('click',e=>{e.stopPropagation();auto=!auto;put('j_fs',auto?'1':'0');testo();if(auto)entra();else if(attivo()&&ex){try{ex.call(document)}catch(x){}}});
+  ['click','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(auto&&dispo()&&!attivo())entra()},true));
 })();
 /* ---------- AMBIENTE: standby notturno e avvisi vocali di casa ---------- */
 let avvOn=get('j_avv')!=='0',ultimoTocco=Date.now(),gestoFatto=false;
@@ -1195,6 +1215,7 @@ $('#avv').addEventListener('click',e=>{e.stopPropagation();avvOn=!avvOn;put('j_a
 agAvv();
 const notte=()=>{const h=new Date().getHours();return h>=23||h<7};
 function ambDisegna(){
+  try{const y=document.querySelector('#amb .ay'),c=ytDati&&ytDati.canale;y.textContent=c?(c.nome||'YOUTUBE').toUpperCase()+' · '+(c.nascosti?'ISCRITTI NASCOSTI':ytN(c.iscritti)+' ISCRITTI')+' · '+ytN(c.views)+' VISUALIZZAZIONI':''}catch(e){}
   const a=$('#amb'),d=new Date();
   a.querySelector('.ac').textContent=d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   a.querySelector('.ad').textContent=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
@@ -1256,14 +1277,14 @@ function parlaAvviso(chiave,testo,pausaMin,silenzioNotte){
   if(silenzioNotte&&notte())return;
   if(document.body.dataset.s!=='idle')return;
   avvisoVol[chiave]=n;
-  ambSpegni();toast('AVVISO CASA');
+  ambSpegni();toast('AVVISO CASA');beep(660,990,.16,.06);
   $('#cap').textContent=testo;setState('speaking');parla(testo);
 }
 let portaOk=false;
 function mostraAvvP(t){$('#avvT').textContent=t;$('#avvP').classList.add('s')}
 function nascondiAvvP(){$('#avvP').classList.remove('s')}
 function portaVaBene(vocale){
-  portaOk=true;nascondiAvvP();
+  portaOk=true;nascondiAvvP();aggiornaAllerta(false);
   const t='Come desidera, signore. Non glielo chiederò più, finché la porta non verrà richiusa.';
   toast('VA BENE: NON INSISTO PIÙ');if(vocale)return t;
   $('#cap').textContent=t;if(document.body.dataset.s==='idle'){setState('speaking');parla(t)}
@@ -1274,6 +1295,7 @@ function controllaAvvisi(){
   const n=Date.now();
   if(statoC.porta==='unlocked'){if(!portaDa)portaDa=n}else{portaDa=0;portaOk=false;delete avvisoVol.porta;nascondiAvvP()}
   const min=portaDa?(n-portaDa)/60e3:0;
+  aggiornaAllerta(!!(portaDa&&min>=60&&!portaOk));
   if(portaDa&&min>=60&&!portaOk){
     const ore=Math.floor(min/60),m=Math.round(min%60);
     const durata=ore+(ore===1?' ora':' ore')+(m>=5?' e '+m+' minuti':'');
@@ -1282,8 +1304,202 @@ function controllaAvvisi(){
     parlaAvviso('porta',t,30,false);
     if(avvisoVol.porta&&avvisoVol.porta!==prima)mostraAvvP('PORTA SBLOCCATA DA '+durata.toUpperCase());
   }
+  controllaClima();controllaPrevisioni();
   if(statoC.boiler==='off')parlaAvviso('boiler','Signore, lo scaldabagno risulta spento. Temo che la doccia di domani mattina non sarà all\'altezza delle sue aspettative.',90,true);
 }
+/* ---------- PROTOCOLLO NOTTE: controlla la porta e attiva l'allarme ---------- */
+let pnInCorso=false;
+function scegli(testo,opz){
+  return new Promise(res=>{
+    const m=$('#pn');m.querySelector('.pt').textContent=testo;const b=m.querySelector('.pb');b.innerHTML='';
+    opz.forEach(([t,v,w])=>{const x=document.createElement('button');x.textContent=t;if(w)x.className='w';x.onclick=()=>{m.classList.remove('s');res(v)};b.appendChild(x)});
+    m.classList.add('s');
+  });
+}
+async function diciPN(t){$('#cap').textContent=t;setState('speaking');try{await parla(t)}catch(e){}}
+async function protocolloNotte(){
+  if(pnInCorso)return;pnInCorso=true;
+  try{
+    ambSpegni();fermaVoce();sbloccaAudio();toast('PROTOCOLLO NOTTE');
+    $('#cap').textContent='Protocollo notte: controllo la casa…';setState('thinking');
+    await caricaCasa(true);
+    let st=statoC&&Date.now()-statoC.t<120e3?statoC:null;
+    const fr=['Avvio il protocollo notte, signore.'];
+    let ok=true;
+    if(!st){
+      await diciPN(fr[0]+' Non riesco a leggere lo stato della casa.');
+      const r=await scegli('Non riesco a verificare la porta. Attivo comunque l\'allarme?',[['ATTIVA COMUNQUE','si',1],['ANNULLA','no']]);
+      if(r!=='si'){await diciPN('Come desidera, signore. L\'allarme resta com\'è.');return}
+    }else{
+      if(st.stufa==='on')fr.push('La stufa a pellet risulta ancora accesa.');
+      if(st.boiler==='off')fr.push('Lo scaldabagno risulta spento.');
+      if(st.porta==='locked'){fr.push('La porta d\'ingresso è chiusa a chiave.');await diciPN(fr.join(' '))}
+      else{
+        fr.push('La porta d\'ingresso è sbloccata.');await diciPN(fr.join(' '));
+        const r=await scegli('La porta è sbloccata. La chiudo a chiave?',[['CHIUDI A CHIAVE','chiudi',1],['LASCIA COSÌ','lascia']]);
+        if(r==='chiudi'){
+          $('#cap').textContent='Chiudo la porta…';setState('thinking');
+          try{await inviaComando('porta','chiudi',undefined,true)}catch(e){}
+          await sleep(4000);await caricaCasa(true);
+          if(statoC&&statoC.porta==='locked'){await diciPN('Porta chiusa a chiave.')}
+          else{
+            await diciPN('Temo che la porta non risulti ancora chiusa a chiave. Meglio controllare, signore.');
+            const r2=await scegli('La porta non risulta chiusa. Attivo comunque l\'allarme?',[['ATTIVA COMUNQUE','si',1],['ANNULLA','no']]);
+            if(r2!=='si'){await diciPN('Come desidera. L\'allarme resta com\'è.');return}
+          }
+        }else{await diciPN('Come desidera, la lascio sbloccata.')}
+      }
+    }
+    await diciPN('Attivo l\'allarme. Buonanotte, signore.');
+    await sleep(600);
+    allarme('On');
+  }finally{pnInCorso=false;setState('idle')}
+}
+$('#bNotte').addEventListener('click',()=>{vu(8);protocolloNotte()});
+const RE_NOTTE=/(^|\s)(buonanotte|buona notte|protocollo notte|vado a letto|vado a dormire)(\s|$|[.,!?])/i;
+/* ---------- UPGRADE STILE IRON MAN ---------- */
+const RE_ESTERNI=/giardin|esterno|esterna|fuori|outdoor|terrazz|balcon|cortile/i;
+const SOGLIE={tMin:16,tMax:28,uMax:75,uMin:30};
+const r1=n=>(Math.round(n*10)/10).toString().replace('.',',');
+function mediaCasa(){
+  if(!statoC)return null;
+  const int=(statoC.sensori||[]).filter(x=>!RE_ESTERNI.test(x.nome)&&typeof x.temp==='number');
+  if(!int.length)return null;
+  const uu=int.filter(x=>typeof x.umid==='number');
+  return{t:int.reduce((a,x)=>a+x.temp,0)/int.length,u:uu.length?uu.reduce((a,x)=>a+x.umid,0)/uu.length:null};
+}
+// --- rapporto sullo stato ---
+async function rapportoStato(){
+  if(pnInCorso)return;pnInCorso=true;
+  try{
+    ambSpegni();fermaVoce();sbloccaAudio();toast('RAPPORTO');
+    $('#cap').textContent='Preparo il rapporto…';setState('thinking');
+    await caricaCasa(true);
+    const st=statoC&&Date.now()-statoC.t<120e3?statoC:null;
+    const f=['Rapporto sullo stato, signore.'];let punti=0;
+    if(!st){f.push('Non riesco a leggere i sistemi della casa in questo momento.');punti++}
+    else{
+      if(st.porta==='locked')f.push('La porta d\'ingresso è chiusa a chiave.');
+      else{punti++;f.push('La porta d\'ingresso risulta sbloccata'+(portaDa?' da '+Math.round((Date.now()-portaDa)/60e3)+' minuti':'')+'.')}
+      f.push(st.stufa==='on'?'La stufa è accesa.':'La stufa è spenta.');
+      if(st.boiler==='off'){punti++;f.push('Lo scaldabagno è spento, il che mi preoccupa.')}else f.push('Lo scaldabagno è acceso.');
+      const m=mediaCasa();if(m)f.push('In casa ci sono in media '+r1(m.t)+' gradi'+(m.u!=null?' e un\'umidità del '+Math.round(m.u)+' per cento':'')+'.');
+    }
+    if(typeof meteoD!=='undefined'&&meteoD&&meteoD.cur)f.push('Fuori ci sono '+r0(meteoD.cur.temperature_2m)+' gradi.');
+    f.push(punti?'Ho segnalato i punti che richiedono la sua attenzione.':'Per il resto, tutto in ordine. Come sempre.');
+    await diciPN(f.join(' '));
+  }finally{pnInCorso=false;setState('idle')}
+}
+// --- protocollo mattina ---
+async function protocolloMattina(){
+  if(pnInCorso)return;pnInCorso=true;
+  try{
+    ambSpegni();fermaVoce();sbloccaAudio();toast('BUONGIORNO');
+    $('#cap').textContent='Un momento, signore: raccolgo i dati…';setState('thinking');
+    // le notizie partono subito in parallelo, così non si aspetta
+    const pNews=chiama({domanda:'Cerca sul web le 3 notizie più importanti di oggi dal mondo. Rispondi SOLO con 3 frasi brevi e chiare in italiano, una per notizia, senza elenchi, senza link, senza introduzioni e senza citare le fonti.',storia:[]}).catch(()=>null);
+    await Promise.all([caricaCasa(true),caricaMeteo(false)]);
+    const h=new Date().getHours();
+    const aperture=h<5?['Buongiorno, signore. Devo presumere che non abbia dormito, oppure che abbia deciso di cominciare la giornata prima del sole.']
+      :h<9?['Buongiorno, signore. Mi fa piacere che si sia unito a noi.','Buongiorno, signore. Il sole è sorto senza il suo permesso, ma ho preso nota.','Buongiorno, signore. Sopravvissuto un\'altra notte: un risultato che non do mai per scontato.']
+      :h<13?['Buongiorno, signore. Mattinata già ben avviata: ammirevole, anche se in ritardo.','Buongiorno, signore. Meglio tardi che mai, dicono. Io non ne sono del tutto convinto.']
+      :['Buongiorno, signore. A quest\'ora sarebbe più corretto dire buon pomeriggio, ma non voglio essere pedante.'];
+    const p=[aperture[Math.floor(Math.random()*aperture.length)]];
+    // casa
+    const mc=mediaCasa();
+    if(mc)p.push('In casa ci sono in media '+r1(mc.t)+' gradi'+(mc.u!=null?' e umidità '+r0(mc.u)+' per cento':'')+'.');
+    else p.push('Non riesco a leggere i sensori di casa: un piccolo mistero domestico.');
+    // fuori
+    const c=meteoD&&meteoD.cur;
+    if(c&&typeof c.temperature_2m==='number'){
+      const cond=(typeof WMO!=='undefined'&&WMO[c.weather_code])?(Array.isArray(WMO[c.weather_code])?WMO[c.weather_code][0]:WMO[c.weather_code]):'';
+      p.push('All\'esterno, a '+(meteoD.citta||'dove si trova')+', ci sono '+r1(c.temperature_2m)+' gradi e umidità '+r0(c.relative_humidity_2m)+' per cento'+(cond&&typeof cond==='string'?', cielo '+cond.toLowerCase():'')+'.');
+      if(c.temperature_2m<5)p.push('Le consiglio un cappotto. Non è un\'opinione, è termodinamica.');
+      else if(c.temperature_2m>30)p.push('Le consiglio di non fare nulla di eroico all\'aperto.');
+    }else p.push('Il meteo esterno al momento non mi risponde.');
+    // agenda
+    if(agendaDati||eventiTel){
+      const ev=eventiAgenda().oggi.filter(e=>!e.passato);
+      if(!ev.length)p.push('In agenda oggi non ha impegni. Un lusso che le invidio, se potessi invidiare.');
+      else p.push((ev.length===1?'Oggi ha un impegno: ':'Oggi ha '+ev.length+' impegni: ')+ev.slice(0,5).map(e=>e.titolo+(e.orario==='tutto il giorno'?', tutto il giorno':' alle '+oraParlata(e.orario))).join('; ')+'.');
+    }else p.push('Non riesco a consultare la sua agenda, quindi oggi è ufficialmente libero. Non mi assumo responsabilità.');
+    await diciPN(p.join(' '));
+    // notizie
+    $('#cap').textContent='Sfoglio i giornali del mondo…';setState('thinking');
+    const j=await pNews;
+    let n=j&&j.risposta?pulisci(j.risposta).replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').trim():'';
+    if(n&&n.length>20)await diciPN('Veniamo al mondo. '+n);
+    else await diciPN('Quanto alle notizie dal mondo, oggi non sono riuscito a raggiungerle. Per una volta, forse è un bene.');
+    await diciPN('È tutto, signore. Buona giornata: cercherò di non renderla troppo difficile.');
+  }finally{pnInCorso=false;setState('idle')}
+}
+const RE_RAPP=/(^|\s)(rapporto|rapporto sullo stato|rapporto casa|stato della casa|come sta la casa)(\s|$|[.,!?])/i;
+const RE_MATT=/(^|\s)(buongiorno|buon giorno|protocollo mattina)(\s|$|[.,!?])/i;
+// --- pulsante notte sull'orologio ---
+(()=>{const b=$('#ambNotte');b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();protocolloNotte()})})();
+// --- allerta rossa ---
+const ROSSO='#ff4a3d';var allertaRossa=false;
+function aggiornaAllerta(v){
+  if(v===allertaRossa)return;allertaRossa=v;
+  COL=v?ROSSO:COLORI[document.body.dataset.s||'idle'];
+  $('#amb').classList.toggle('rosso',v);
+}
+// --- avvisi clima ---
+function controllaClima(){
+  const m=mediaCasa();if(!m)return;
+  if(m.t<SOGLIE.tMin)parlaAvviso('freddo','Signore, la temperatura media in casa è scesa a '+r1(m.t)+' gradi. Posso suggerire la stufa, oppure un maglione di spessore adeguato?',180,true);
+  else if(m.t>SOGLIE.tMax)parlaAvviso('caldo','Signore, in casa ci sono in media '+r1(m.t)+' gradi. Una finestra aperta costerebbe meno di un condizionatore.',180,true);
+  if(m.u!=null){
+    if(m.u>SOGLIE.uMax)parlaAvviso('umida','L\'umidità media in casa è del '+Math.round(m.u)+' per cento, signore. Le piante apprezzano, i muri meno.',240,true);
+    else if(m.u<SOGLIE.uMin)parlaAvviso('secca','L\'umidità media in casa è scesa al '+Math.round(m.u)+' per cento, signore. L\'aria è decisamente secca.',240,true);
+  }
+}
+// --- previsioni per domani (una volta a sera) ---
+function controllaPrevisioni(){
+  const n=new Date(),ora=n.getHours()+n.getMinutes()/60;
+  if(ora<20.5||ora>22.5||typeof meteoD==='undefined'||!meteoD||!meteoD.d||!meteoD.d.weather_code||meteoD.d.weather_code.length<2)return;
+  const oggi=n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate();
+  if(get('j_prev')===oggi)return;
+  const d=meteoD.d,nome=(WMO[d.weather_code[1]]||['tempo variabile'])[0].toLowerCase(),mn=r0(d.temperature_2m_min[1]),mx=r0(d.temperature_2m_max[1]),pi=d.precipitation_probability_max?d.precipitation_probability_max[1]:null;
+  let t='Signore, le previsioni per domani: '+nome+', minima '+mn+' e massima '+mx+' gradi'+(pi!=null?', probabilità di pioggia '+pi+' per cento':'')+'.';
+  if(pi!=null&&pi>=50)t+=' Le consiglio un ombrello.';
+  else if(mn<=3)t+=' Domattina farà freddo: consiglio di accendere la stufa prima di alzarsi.';
+  const prima=avvisoVol.prev;
+  parlaAvviso('prev',t,1,false);
+  if(avvisoVol.prev&&avvisoVol.prev!==prima)put('j_prev',oggi);
+}
+// --- traguardi del canale YouTube (ogni 100 iscritti) ---
+function controlloYT(){
+  const c=ytDati&&ytDati.canale;if(!c||c.nascosti)return;
+  const m=Math.floor((Number(c.iscritti)||0)/100)*100,ult=get('j_yt_m');
+  if(ult===null||ult===undefined||ult===''){put('j_yt_m',String(m));return}
+  if(m>Number(ult)&&m>0){
+    const prima=avvisoVol.ytm;
+    parlaAvviso('ytm','Signore, il suo canale ha appena superato i '+ytN(m)+' iscritti. Complimenti: l\'impero si allarga.',1,true);
+    if(avvisoVol.ytm&&avvisoVol.ytm!==prima)put('j_yt_m',String(m));
+  }else if(m<Number(ult))put('j_yt_m',String(m));
+}
+// --- suoni dell'interfaccia ---
+let sndOn=get('j_snd')!=='0',actx=null;
+function beep(f1,f2,d,v){
+  if(!sndOn||sottovoce()||document.hidden)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
+    const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.type='sine';
+    o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.05,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+d+.03);
+  }catch(e){}
+}
+(()=>{
+  const b=$('#snd');b.style.display='block';
+  const agg=()=>{b.textContent='♪ SUONI '+(sndOn?'ON':'OFF');b.style.opacity=sndOn?'.9':'.55'};agg();
+  b.addEventListener('click',e=>{e.stopPropagation();sndOn=!sndOn;put('j_snd',sndOn?'1':'0');agg();beep(660,990,.14)});
+  const _apri=apri,_chiudi=chiudi,_tutte=chiudiTutte;
+  apri=function(k){if(!wins[k])beep(740,1180,.12);return _apri.apply(this,arguments)};
+  chiudi=function(k){const aperta=wins[k||winK];if(aperta)beep(1000,520,.12);return _chiudi.apply(this,arguments)};
+  chiudiTutte=function(){if(aperte().length&&!sweepInCorso)beep(1700,260,.55,.04);return _tutte.apply(this,arguments)};
+})();
 /* ---------- AVVIO: schermata + lettura dei dati ---------- */
 function bootRiga(t,esito){const d=document.createElement('div');d.appendChild(document.createTextNode(t));
   if(esito){d.appendChild(document.createTextNode(' '));const b=document.createElement('b');b.textContent=esito;d.appendChild(b)}
@@ -1291,7 +1507,7 @@ function bootRiga(t,esito){const d=document.createElement('div');d.appendChild(d
 function salutoOra(){const h=new Date().getHours();return h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera'}
 function oraParlata(o){return o.slice(0,5).replace(':00','').replace(':',' e ')}
 function breve(t,n){t=pulisci(t).replace(/\s+/g,' ');return t.length>n?t.slice(0,n).replace(/[^.!?]*$/,'')||t.slice(0,n):t}
-function costruisciBriefing(){
+function costruisciBriefing(senza){
   const p=[],nR=Number($('#nR').textContent)||0;
   p.push(salutoOra()+' Stefano. Tutti i sistemi sono operativi, come sempre in modo impeccabile.');
   const m=datoCache('meteo');if(m&&m.v)p.push(breve(righe(m.v).slice(0,2).join('. '),260));
@@ -1308,7 +1524,7 @@ function costruisciBriefing(){
   if(gs.length){const u=saluteDati[gs[gs.length-1]];if(u&&u.passi!=null)p.push('Per la salute, ha registrato '+u.passi+' passi.')}
   if(ytDati&&ytDati.canale&&!ytDati.canale.nascosti)p.push('Il suo canale YouTube ha '+ytDati.canale.iscritti+' iscritti.');
   const chiusure=['Sono qui, signore. Mi faccia sapere in cosa posso esserle utile.','Rimango in attesa di istruzioni, signore.','Come sempre, a sua completa disposizione. Prego, mi sorprenda.','Ho già anticipato le sue richieste. Quasi tutte. Dica pure.','Il resto della giornata è nelle sue mani. Io resto qui, pronto.','Rimango in ascolto. Non si preoccupi di farmi aspettare, ho un sacco di tempo libero.'];
-  p.push(chiusure[Math.floor(Math.random()*chiusure.length)]);
+  if(!senza)p.push(chiusure[Math.floor(Math.random()*chiusure.length)]);
   return p.join(' ');
 }
 let avviato=false;
