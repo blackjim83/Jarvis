@@ -46,6 +46,7 @@ body>*{position:relative;z-index:1}
 #amb .an button{box-sizing:border-box;font:inherit;font-size:clamp(11px,1.4vw,16px);letter-spacing:.3em;min-width:min(60vw,520px);padding:14px;border-radius:14px;background:rgba(2,14,20,.9);color:var(--c);border:1px solid var(--dim);opacity:.8;cursor:pointer}
 #amb .ay{font-size:clamp(9px,1.1vw,13px);letter-spacing:.3em;opacity:.35;margin-top:.5vh;text-align:center}
 #amb.rosso .ac{color:var(--warn);text-shadow:0 0 40px var(--warn)}
+#conc{position:absolute;left:18px;top:68px;z-index:6;display:none;font-size:9px;letter-spacing:.2em;padding:5px 10px;border:1px solid var(--dim);border-radius:999px;background:#041118;cursor:pointer;opacity:.9;user-select:none}#conc.s{display:block}
 #snd{position:absolute;left:18px;top:50px;font-size:9px;letter-spacing:.22em;cursor:pointer;opacity:.55;padding:4px 0;z-index:3;user-select:none}
 #amb .al{font-size:clamp(9px,1.1vw,12px);letter-spacing:.25em;opacity:.4;margin-top:-1vh}
 #pn{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(0,4,8,.78)}
@@ -217,7 +218,7 @@ body.kb{overflow-y:auto}
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   .top .stt{display:none}#toast{bottom:100px}
 }
-@media(max-width:700px){.top{padding-top:34px}.top h1{font-size:19px;letter-spacing:.3em;padding-left:.3em}#ora{top:8px;right:12px;font-size:14px}#avv{top:30px;right:12px;font-size:8px}#sint{top:44px;right:12px;font-size:8px}#snd{top:30px;left:12px;font-size:8px;display:none}#cfg{top:8px;left:12px;font-size:9px;padding:4px 0}}
+@media(max-width:700px){#conc{top:96px;left:50%;transform:translateX(-50%);font-size:8px;padding:3px 8px;white-space:nowrap}.top{padding-top:34px}.top h1{font-size:19px;letter-spacing:.3em;padding-left:.3em}#ora{top:8px;right:12px;font-size:14px}#avv{top:30px;right:12px;font-size:8px}#sint{top:44px;right:12px;font-size:8px}#snd{top:30px;left:12px;font-size:8px;display:none}#cfg{top:8px;left:12px;font-size:9px;padding:4px 0}}
 @media(min-width:640px) and (max-width:999px){
   #sx,#dx{display:grid;grid-template-columns:1fr 1fr;align-items:start}
 }
@@ -242,7 +243,7 @@ body.kb{overflow-y:auto}
 <body data-s="idle">
 <div id="boot"><div class="bt">J.A.R.V.I.S.</div><button id="bTap">TOCCA PER AVVIARE</button><div id="bl"></div><div class="bar"><i id="bi"></i></div></div>
 <div id="cfg" onclick="configura()">⚙ IMPOSTA</div>
-<div id="ora">--:--</div><div id="avv" title="Avvisi vocali di casa">◉ AVVISI</div><div id="snd">♪ SUONI</div><div id="sint">⛶ SCHERMO INTERO</div>
+<div id="ora">--:--</div><div id="avv" title="Avvisi vocali di casa">◉ AVVISI</div><div id="snd">♪ SUONI</div><div id="conc" title="Tocca per terminare"></div><div id="sint">⛶ SCHERMO INTERO</div>
 <div class="top">
   <h1>J.A.R.V.I.S.</h1>
   <div class="mk"><i></i><b>MK&nbsp;II</b><span>·</span><em id="ver">BUILD</em><i></i></div>
@@ -330,7 +331,7 @@ body.kb{overflow-y:auto}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.2.0';
+const VERSIONE='11.3.0';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -1121,6 +1122,10 @@ let rec=null,storia=[];
 })();
 const RE_VABENE=/(^|\s)(va bene così|va bene cosi|lascia(la)? (pure )?(aperta|sbloccata|stare)|è tutto a posto|tutto a posto|non importa|ok così|lascia perdere)(\s|$|[.,!?])/i;
 async function chiedi(q){
+  if(RE_FINECONC.test(q)){finisciConc(true);return}
+  if(RE_CONC.test(q)){avviaConcDaVoce(q);return}
+  if(RE_BENT.test(q)){protocolloBentornato();return}
+  if(RE_PREV.test(q)){rispondiPrevisione();return}
   if(RE_NOTTE.test(q)){protocolloNotte();return}
   if(RE_MATT.test(q)){protocolloMattina();return}
   if(RE_RAPP.test(q)){rapportoStato();return}
@@ -1158,7 +1163,7 @@ function rgba(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16)+',
 const NP=110,pts=[];
 for(let i=0;i<NP;i++){const y=1-(i/(NP-1))*2,r=Math.sqrt(1-y*y),a=i*2.399963;pts.push([Math.cos(a)*r,y,Math.sin(a)*r])}
 const sci=[...Array(36)].map(()=>({a:Math.random()*6.283,r:.55+Math.random()*.43,v:(.15+Math.random()*.5)*(Math.random()<.5?-1:1),z:Math.random()}));
-let rotA=0,rotArc=0,lastT=0;
+let rotA=0,rotArc=0,lastT=0,scanI=0;
 // orbite tridimensionali che ruotano attorno alla sfera, come un pianeta
 const ORBITE=[{r:.60,tilt:1.18,psi:0,w:.32,u:0,v:1.0},{r:.72,tilt:.62,psi:2.1,w:-.24,u:2.0,v:-.8},{r:.83,tilt:1.45,psi:4.0,w:.18,u:4.1,v:.65},{r:.91,tilt:.9,psi:1.0,w:-.14,u:5.3,v:-.5}];
 const CAMT=.38,cct=Math.cos(CAMT),sct=Math.sin(CAMT);
@@ -1194,6 +1199,19 @@ function disegnaOrbite(front,c,R,vel){
   });
 }
 
+/* effetto scansione: radar rotante, banda orizzontale e onda d'urto, quando Jarvis analizza */
+function disegnaScansione(c,R,t){
+  const a=scanI,ang=t/650%6.2832;
+  for(let k=0;k<28;k++){const a1=ang-k*.045,a0=a1-.045;ox.fillStyle=rgba(COL,.26*a*(1-k/28));ox.beginPath();ox.moveTo(c,c);ox.arc(c,c,R*.94,a0,a1);ox.closePath();ox.fill()}
+  ox.strokeStyle=rgba(COL,.95*a);ox.lineWidth=2;ox.beginPath();ox.moveTo(c,c);ox.lineTo(c+Math.cos(ang)*R*.94,c+Math.sin(ang)*R*.94);ox.stroke();
+  ox.save();ox.beginPath();ox.arc(c,c,R*.9,0,6.283);ox.clip();
+  const yy=c+Math.sin(t/800)*R*.78,g=ox.createLinearGradient(0,yy-R*.12,0,yy+R*.12);
+  g.addColorStop(0,rgba(COL,0));g.addColorStop(.5,rgba(COL,.28*a));g.addColorStop(1,rgba(COL,0));
+  ox.fillStyle=g;ox.fillRect(c-R,yy-R*.12,R*2,R*.24);
+  ox.strokeStyle=rgba(COL,.85*a);ox.lineWidth=1.5;ox.beginPath();ox.moveTo(c-R,yy);ox.lineTo(c+R,yy);ox.stroke();
+  ox.restore();
+  const pr=(t/1500)%1;ox.strokeStyle=rgba(COL,.55*(1-pr)*a);ox.lineWidth=2;ox.beginPath();ox.arc(c,c,R*.94*pr,0,6.283);ox.stroke();
+}
 function disegnaOrb(t){
   const dpr=window.devicePixelRatio||1,w=oc.clientWidth;
   if(w){
@@ -1225,6 +1243,8 @@ function disegnaOrb(t){
     P.forEach(p=>{ox.fillStyle=rgba(COL,.35+.65*(p[2]+1)/2);ox.beginPath();ox.arc(p[0],p[1],1+1.3*(p[2]+1)/2,0,6.283);ox.fill()});
     g=ox.createRadialGradient(c,c,0,c,c,rs*.35);g.addColorStop(0,rgba(COL,.9));g.addColorStop(1,rgba(COL,0));
     ox.fillStyle=g;ox.beginPath();ox.arc(c,c,rs*.35,0,6.283);ox.fill();
+    scanI+=(((s==='thinking'||pnInCorso)?1:0)-scanI)*Math.min(1,dt*3);
+    if(scanI>.02)disegnaScansione(c,R,t);
     disegnaOrbite(true,c,R,vel);
     sci.forEach(p=>{p.a+=dt*p.v*vel;const x=c+Math.cos(p.a)*R*p.r,y=c+Math.sin(p.a)*R*p.r;ox.fillStyle=rgba(COL,.25+.6*p.z);ox.beginPath();ox.arc(x,y,.8+p.z*1.6,0,6.283);ox.fill()});
   }
@@ -1310,6 +1330,7 @@ function parlaAvviso(chiave,testo,pausaMin,silenzioNotte){
   const n=Date.now();
   if(n-(avvisoVol[chiave]||0)<pausaMin*60e3)return;
   if(!avvOn||!gestoFatto||document.hidden)return;
+  if(typeof concOn==='function'&&concOn())return;
   if(silenzioNotte&&notte())return;
   if(document.body.dataset.s!=='idle')return;
   avvisoVol[chiave]=n;
@@ -1459,6 +1480,7 @@ async function protocolloMattina(){
       if(!ev.length)p.push('In agenda oggi non ha impegni. Un lusso che le invidio, se potessi invidiare.');
       else p.push((ev.length===1?'Oggi ha un impegno: ':'Oggi ha '+ev.length+' impegni: ')+ev.slice(0,5).map(e=>e.titolo+(e.orario==='tutto il giorno'?', tutto il giorno':' alle '+oraParlata(e.orario))).join('; ')+'.');
     }else p.push('Non riesco a consultare la sua agenda, quindi oggi è ufficialmente libero. Non mi assumo responsabilità.');
+    {const pv=previsioneSe(eventiAgenda().oggi.filter(e=>!e.passato),'oggi');if(pv)p.push(pv)}
     await diciPN(p.join(' '));
     // notizie
     $('#cap').textContent='Sfoglio i giornali del mondo…';setState('thinking');
@@ -1468,6 +1490,138 @@ async function protocolloMattina(){
     else await diciPN('Quanto alle notizie dal mondo, oggi non sono riuscito a raggiungerle. Per una volta, forse è un bene.');
     await diciPN('È tutto, signore. Buona giornata: cercherò di non renderla troppo difficile.');
   }finally{pnInCorso=false;setState('idle')}
+}
+
+/* ---------- PREVISIONE DEL SÉ, BENTORNATO, CONCENTRAZIONE ---------- */
+function domaniRoma(){const d=new Date(Date.now()+864e5),q={};new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Rome',day:'numeric',month:'numeric'}).formatToParts(d).forEach(x=>q[x.type]=x.value);return{giorno:+q.day,mese:MESI[+q.month-1]}}
+function eventiDomani(){
+  const dm=domaniRoma();
+  return eventiAgenda().dopo.filter(e=>e.giorno===dm.giorno&&e.mese===dm.mese).sort((a,b)=>(a.orario==='tutto il giorno'?'00':a.orario).localeCompare(b.orario==='tutto il giorno'?'00':b.orario));
+}
+function elencoEv(l,max){return l.slice(0,max).map(e=>e.titolo+(e.orario==='tutto il giorno'?', tutto il giorno':' alle '+oraParlata(e.orario))).join('; ')}
+// analizza gli impegni e prevede, con garbo, come andrà la giornata
+function previsioneSe(evs,quando){
+  const m=x=>+x.slice(0,2)*60+ +x.slice(3,5);
+  const t=evs.filter(e=>/^\d{2}:\d{2}-\d{2}:\d{2}$/.test(e.orario)).map(e=>({t:e.titolo,a:m(e.orario.slice(0,5)),b:m(e.orario.slice(6))})).sort((x,y)=>x.a-y.a);
+  const dom=quando==='domani',nome=dom?'domani':'oggi';
+  if(!t.length)return dom?'Previsione per domani: agenda sgombra. Il pericolo maggiore è la noia.':'';
+  const tot=t.reduce((a,x)=>a+Math.max(0,x.b-x.a),0),ore=Math.round(tot/6)/10;
+  const h=x=>Math.floor(x/60)+(x%60?' e '+(x%60):'');
+  const out=[];
+  if(t.length>=5||tot>=360)out.push('Previsione per '+nome+': carico pesante, '+t.length+' impegni per circa '+String(ore).replace('.',',')+' ore. Le consiglio caffè e ottimismo, in quest\'ordine.');
+  else if(t.length<=2&&tot<=180)out.push('Previsione per '+nome+': carico leggero. Una giornata quasi sospetta, per i suoi standard.');
+  else out.push('Previsione per '+nome+': carico nella norma, '+t.length+' impegni, circa '+String(ore).replace('.',',')+' ore.');
+  let gap=null;for(let i=0;i+1<t.length;i++){const g=t[i+1].a-t[i].b;if(g>=0&&g<30&&(!gap||g<gap.g))gap={g:g,x:t[i],y:t[i+1]}}
+  if(gap)out.push('Tra «'+gap.x.t+'» e «'+gap.y.t+'» ha '+(gap.g?gap.g+' minuti':'nemmeno un minuto')+': non prevedo spostamenti dignitosi.');
+  const inR=t.filter(x=>x.b>720&&x.a<900);
+  if(inR.length){let lib=0,cur=720;inR.forEach(x=>{lib=Math.max(lib,x.a-cur);cur=Math.max(cur,x.b)});lib=Math.max(lib,900-cur);if(lib<45)out.push('Il pranzo risulta a rischio: la finestra libera più ampia è di '+Math.max(0,lib)+' minuti.')}
+  if(t[0].a<480)out.push('Il primo impegno è alle '+h(t[0].a)+': l\'alba è un concetto che dovrà rivalutare.');
+  const fine=Math.max(...t.map(x=>x.b));if(fine>=1230)out.push('L\'ultimo impegno termina alle '+h(fine)+': la cena sarà, con ottimismo, tiepida.');
+  return out.join(' ');
+}
+const RE_PREV=/(previsione (del|di|della|sul)\s*(s[ée]|me|mia giornata|giornata|domani|agenda)|come (sarà|va) la mia giornata|com'è la mia giornata|che giornata mi aspetta|previsione giornata)/i;
+async function rispondiPrevisione(){
+  if(pnInCorso)return;pnInCorso=true;
+  try{
+    ambSpegni();fermaVoce();sbloccaAudio();setState('thinking');$('#cap').textContent='Calcolo la previsione…';
+    if(!agendaDati&&!eventiTel)await caricaStato();
+    const a=previsioneSe(eventiAgenda().oggi.filter(e=>!e.passato),'oggi'),b=previsioneSe(eventiDomani(),'domani');
+    await diciPN((a+' '+b).trim()||'Non riesco a consultare la sua agenda, signore: previsione impossibile, il che è già una previsione.');
+  }finally{pnInCorso=false;setState('idle')}
+}
+// ---- bentornato ----
+const RE_BENT=/(sono\s+(a\s+casa|tornato|tornata|rientrato|rientrata|di\s+ritorno|arrivato\s+a\s+casa|arrivata\s+a\s+casa)|torno\s+a\s+casa|eccomi\s+a\s+casa|bentornato)/i;
+async function protocolloBentornato(){
+  if(pnInCorso)return;pnInCorso=true;
+  try{
+    ambSpegni();fermaVoce();sbloccaAudio();toast('BENTORNATO');
+    $('#cap').textContent='Bentornato. Verifico la casa…';setState('thinking');
+    await Promise.all([caricaCasa(true),caricaMeteo(false),(agendaDati||eventiTel)?0:caricaStato()]);
+    const h=new Date().getHours();
+    const op=h>=23||h<5?['Bentornato, signore. A quest\'ora le persone sensate sono già a letto, ma prendo atto della sua scelta.','Bentornato, signore. Sono le ore piccole: spero ne valga la pena.']
+      :h<12?['Bentornato a casa, signore. Spero che la mattina l\'abbia trattata meglio di quanto io abbia fatto con i miei circuiti.','Bentornato, signore. La casa è rimasta in piedi: un risultato notevole, in sua assenza.']
+      :h<18?['Bentornato a casa, signore. Ho tenuto d\'occhio le cose, soprattutto la porta.','Bentornato, signore. Nessuna invasione né incendi: un pomeriggio quasi noioso.']
+      :['Bentornato a casa, signore. La stufa, il boiler e io la aspettavamo con pazienza.','Bentornato, signore. La casa è in ordine. Il merito, per una volta, è mio.'];
+    const p=[op[Math.floor(Math.random()*op.length)]];
+    const mc=mediaCasa();
+    if(mc)p.push('In casa ci sono in media '+r1(mc.t)+' gradi'+(mc.u!=null?' e umidità '+r0(mc.u)+' per cento':'')+'.');
+    if(agendaDati||eventiTel){
+      const ev=eventiAgenda().oggi.filter(e=>!e.passato),dm=eventiDomani();
+      if(h<21){
+        if(ev.length)p.push((ev.length===1?'Per il resto di oggi le resta un impegno: ':'Per il resto di oggi ha '+ev.length+' impegni: ')+elencoEv(ev,5)+'.');
+        else p.push('Per il resto di oggi non ha altri impegni. Si goda l\'evento raro.');
+      }
+      if(dm.length)p.push((dm.length===1?'Domani ha un impegno: ':'Domani ha '+dm.length+' impegni: ')+elencoEv(dm,5)+'.');
+      else p.push('Per domani l\'agenda è vuota.');
+      const pv=previsioneSe(h>=17?dm:ev,h>=17?'domani':'oggi');if(pv&&dm.length+ev.length)p.push(pv);
+    }else p.push('Non riesco a consultare l\'agenda, quindi gli impegni, per ora, restano un mistero.');
+    p.push('Ora mi dica: com\'è andata la giornata? Sono tutto orecchi, per quanto ne abbia.');
+    await diciPN(p.join(' '));
+  }finally{pnInCorso=false;setState('idle')}
+  if(SR&&!rec)setTimeout(()=>{try{ascolta()}catch(e){}},500);
+}
+// ---- modalità concentrazione ----
+let concFino=Number(get('j_conc'))||0,concSrv=false;
+const concOn=()=>Date.now()<concFino;
+const RE_FINECONC=/(fine|basta|esci|termina|disattiva|annulla|stop|chiudi)\s+(dalla\s+|la\s+|il\s+|con\s+la\s+|con\s+il\s+)?(modalit[àa]\s+)?(concentrazione|non\s+disturbare)/i;
+const RE_CONC=/(concentrazione|non\s+disturbare|non\s+disturbarmi|silenzio\s+(per|fino))/i;
+const NUMI={un:1,una:1,uno:1,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9,dieci:10,undici:11,dodici:12,quindici:15,venti:20,trenta:30,quaranta:40,quarantacinque:45,cinquanta:50,sessanta:60};
+function numDa(x){return /^\d+$/.test(x)?+x:(NUMI[x]||null)}
+function parseDurata(q){
+  q=q.toLowerCase().replace(/[’`]/g,"'");const W='\\d+|'+Object.keys(NUMI).join('|');
+  let min=0,trovato=false,m;
+  if(m=new RegExp('('+W+")\\s*(?:ore|ora)\\b",'').exec(q)){min+=numDa(m[1])*60;trovato=true}
+  else if(/un'?\s*ora/.test(q)){min+=60;trovato=true}
+  if(/mezz'?\s*ora/.test(q)){min+=30;trovato=true}
+  else if(/e\s+mezza/.test(q)&&trovato)min+=30;
+  if(/quarto\s+d'?\s*ora/.test(q)){min+=15;trovato=true}
+  if(m=new RegExp('('+W+')\\s*(?:minuti|minuto|min)\\b','').exec(q)){min+=numDa(m[1]);trovato=true}
+  return trovato&&min>0?Math.min(min,720):null;
+}
+function aggiornaConcUI(){
+  const e=$('#conc');if(!e)return;
+  if(!concOn()){e.classList.remove('s');return}
+  const r=Math.max(0,Math.ceil((concFino-Date.now())/60e3));
+  e.textContent='◐ CONCENTRAZIONE · '+(r>=60?Math.floor(r/60)+' h '+(r%60?r%60+' min':''):r+' min');e.classList.add('s');
+}
+function concServer(corpo){if(!concSrv||!cfg.url||!cfg.code)return Promise.resolve(null);return chiama(Object.assign({azione:'concentrazione'},corpo)).catch(()=>null)}
+async function avviaConc(min,vocale){
+  concFino=Date.now()+min*60e3;put('j_conc',String(concFino));aggiornaConcUI();
+  fermaVoce();ambSpegni();toast('CONCENTRAZIONE ATTIVA');
+  concServer({comando:'attiva',minuti:min});
+  const d=min>=60?(Math.floor(min/60)+(Math.floor(min/60)===1?' ora':' ore')+(min%60?' e '+min%60+' minuti':'')):min+' minuti';
+  const t='Modalità concentrazione attiva per '+d+', signore. Né io né Telegram la disturberemo. Se c\'è un incendio, lo capirà da solo.';
+  if(vocale){$('#cap').textContent=t;setState('speaking');await parla(t)}
+}
+async function avviaConcDaVoce(q){
+  let min=parseDurata(q);
+  if(!min){
+    $('#cap').textContent='Per quanto tempo, signore?';
+    const r=await scegli('Per quanto tempo attivo la concentrazione?',[['30 MIN','30'],['1 ORA','60',1],['2 ORE','120'],['3 ORE','180'],['ANNULLA','no']]);
+    if(!r||r==='no'){$('#cap').textContent='Come desidera, nessuna concentrazione.';return}
+    min=+r;
+  }
+  await avviaConc(min,true);
+}
+async function finisciConc(vocale,auto){
+  const era=concOn()||concFino>0;
+  concFino=0;put('j_conc','0');aggiornaConcUI();concServer({comando:'disattiva'});
+  if(!era&&!auto){if(vocale){const t='La modalità concentrazione non era attiva, signore. Ma apprezzo l\'entusiasmo.';$('#cap').textContent=t;setState('speaking');await parla(t)}return}
+  toast('CONCENTRAZIONE TERMINATA');
+  if(vocale||auto){
+    if(document.body.dataset.s!=='idle'&&auto)return;
+    const t=auto?'La concentrazione è terminata, signore. Può tornare tra i comuni mortali.':'Concentrazione terminata. Nel frattempo il mondo è andato avanti senza di lei, con prevedibile mediocrità.';
+    $('#cap').textContent=t;setState('speaking');await parla(t)
+  }
+}
+$('#conc').addEventListener('click',()=>finisciConc(true));
+setInterval(()=>{if(concFino&&!concOn())finisciConc(false,true);else aggiornaConcUI()},5000);
+aggiornaConcUI();
+// il server (Apps Script) risponde "conc" alla richiesta GET solo se è stato aggiornato per la concentrazione
+(()=>{if(!cfg.url)return;fetch(cfg.url).then(r=>r.text()).then(t=>{if(/conc/i.test(t)){concSrv=true;sincConc();setInterval(sincConc,60e3)}}).catch(()=>{})})();
+async function sincConc(){
+  const j=await concServer({comando:'stato'});
+  if(j&&typeof j.concFino==='number'&&j.concFino!==concFino){concFino=j.concFino;put('j_conc',String(concFino));aggiornaConcUI()}
 }
 const RE_RAPP=/(^|\s)(rapporto|rapporto sullo stato|rapporto casa|stato della casa|come sta la casa)(\s|$|[.,!?])/i;
 const RE_MATT=/(^|\s)(buongiorno|buon giorno|protocollo mattina)(\s|$|[.,!?])/i;
@@ -1541,7 +1695,7 @@ function bootRiga(t,esito){const d=document.createElement('div');d.appendChild(d
   if(esito){d.appendChild(document.createTextNode(' '));const b=document.createElement('b');b.textContent=esito;d.appendChild(b)}
   $('#bl').appendChild(d)}
 function salutoOra(){const h=new Date().getHours();return h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera'}
-function oraParlata(o){return o.slice(0,5).replace(':00','').replace(':',' e ')}
+function oraParlata(o){const h=+o.slice(0,2),m=+o.slice(3,5);return m?h+' e '+m:String(h)}
 function breve(t,n){t=pulisci(t).replace(/\s+/g,' ');return t.length>n?t.slice(0,n).replace(/[^.!?]*$/,'')||t.slice(0,n):t}
 function costruisciBriefing(senza){
   const p=[],nR=Number($('#nR').textContent)||0;
