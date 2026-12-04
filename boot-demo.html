@@ -23,7 +23,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 </style></head><body>
 <canvas id="c"></canvas><div id="tit">J.A.R.V.I.S.</div><div id="sub"></div><div id="tx"></div>
 <div id="rep">↻ RIVEDI</div>
-<div id="go"><button>▶ AVVIA SEQUENZA</button><small>DEMO V2 · MODEM D'ALTRI TEMPI + VOCE DI JARVIS<br>SERVE UN TOCCO PER ATTIVARE I SUONI · ALZA IL VOLUME</small></div>
+<div id="go"><button>▶ AVVIA SEQUENZA</button><small>DEMO V2 · MODEM D'ALTRI TEMPI + VOCE DI JARVIS<br>LA VOCE DICE SOLO CIÒ CHE DICE LA BUILD ATTUALE<br>SERVE UN TOCCO PER ATTIVARE I SUONI · ALZA IL VOLUME</small></div>
 <script>
 const cv=document.getElementById('c'),x=cv.getContext('2d');
 const $=s=>document.querySelector(s);
@@ -82,13 +82,13 @@ let vocePref=null;
 function scegliVoce(){try{const v=speechSynthesis.getVoices().filter(x=>/^it/i.test(x.lang));vocePref=v.find(x=>/luca|federica|alice|paola|elsa|cosimo|google.*italiano/i.test(x.name))||v[0]||null}catch(e){}}
 try{speechSynthesis.onvoiceschanged=scegliVoce;scegliVoce()}catch(e){}
 function dire(testo,quando,fine){
-  let fatto=false;const ok=()=>{if(!fatto){fatto=true;fine&&fine()}};
+  let fatto=false,avv=false;const ok=()=>{if(!fatto){fatto=true;fine&&fine()}};const via=quando;quando=()=>{if(!avv){avv=true;via&&via()}};
   try{
     const u=new SpeechSynthesisUtterance(testo);u.lang='it-IT';if(vocePref)u.voice=vocePref;u.rate=1.08;u.pitch=.92;
-    u.onstart=()=>quando&&quando();u.onend=ok;u.onerror=ok;
+    u.onstart=()=>quando();u.onend=()=>{quando();ok()};u.onerror=()=>{quando();setTimeout(ok,2200)};
     speechSynthesis.speak(u);
     // se la voce non parte (silenziata o non disponibile) si prosegue a tempo
-    setTimeout(()=>{if(!fatto&&!speechSynthesis.speaking){quando&&quando();setTimeout(ok,2200)}},1500);
+    setTimeout(()=>{if(!avv&&!fatto){try{speechSynthesis.cancel()}catch(e){}quando();setTimeout(ok,2200)}},1800);
   }catch(e){quando&&quando();setTimeout(ok,2200)}
 }
 
@@ -99,7 +99,7 @@ function sfera(i,n){const y=1-(i/(n-1))*2,r=Math.sqrt(1-y*y),a=i*2.399963;return
 for(let i=0;i<NN;i++){
   const a=rnd()*TAU,r=.25+Math.pow(rnd(),.6)*1.9;
   nodi.push({x:Math.cos(a)*r*1.35,y:Math.sin(a)*r*.95,z:1.0+rnd()*2.6,f:rnd()*6.28,
-    tgt:i<NS?sfera(i,NS):null,ti:3.4+rnd()*4.6,dur:1.6+rnd()*1.4,off:(rnd()-.5)*.7,hist:[],stato:0});
+    tgt:i<NS?sfera(i,NS):null,ti:3.2+rnd()*5.6,dur:2.8+rnd()*1.8,off:(rnd()-.5)*1.1,hist:[],stato:0});
 }
 function profondita(z){return clamp01(1-(z-.7)/3.0)} // 1 = vicino, 0 = lontano
 let T0=0,vivo=false,fatto={},tF=null;
@@ -111,7 +111,7 @@ function frame(now){
   const cx=W/2,cy=H*.46,R=Math.min(W,H)*.3,F=Math.min(W,H)*.55;
   const rel=tF===null?-1:t-tF;
   /* --- rete di fondo --- */
-  const fondo=clamp01((t-.4)/2)*(1-clamp01((rel-3.2)/1.6));
+  const fondo=clamp01((t-.4)/2)*(1-clamp01((rel-8.4)/1.6));
   const roll=t*.035,cr=Math.cos(roll),sr=Math.sin(roll),vz=.045;
   const pos=nodi.map(n=>{
     let z=n.z-vz*t;
@@ -127,7 +127,7 @@ function frame(now){
     for(let j=i+1;j<NN;j++){const b=nodi[j];if(b.stato)continue;const B=pos[j];
       const dz=Math.abs(A.z-B.z);if(dz>.5)continue;
       const dx=A.X-B.X,dy=A.Y-B.Y,dd=dx*dx+dy*dy,lim=(Math.min(W,H)*.16)*(1.2-.5*Math.min(A.d,B.d));
-      if(dd<lim*lim){const al=fondo*(1-Math.sqrt(dd)/lim)*(.03+.38*Math.min(A.d,B.d)*Math.min(A.d,B.d));
+      if(dd<lim*lim){const al=fondo*(1-Math.sqrt(dd)/lim)*(.05+.5*Math.min(A.d,B.d)*Math.min(A.d,B.d));
         if(al>.012){x.strokeStyle='rgba('+C+','+al+')';x.beginPath();x.moveTo(A.X,A.Y);x.lineTo(B.X,B.Y);x.stroke()}}
     }}
   /* neuroni di fondo: lontani = piccoli, tenui, sfumati; vicini = nitidi e luminosi */
@@ -172,13 +172,13 @@ function frame(now){
     const qx=mx-dy/L*L*n.off,qy=my+dx/L*L*n.off;
     const px=(1-e)*(1-e)*S.X+2*(1-e)*e*qx+e*e*T[0],py=(1-e)*(1-e)*S.Y+2*(1-e)*e*qy+e*e*T[1];
     if(u>=1){arrivati.push([T[0],T[1],T[2]]);nAr++;continue}
-    n.hist.push([px,py]);if(n.hist.length>16)n.hist.shift();
+    n.hist.push([px,py]);if(n.hist.length>30)n.hist.shift();
     // scia della cometa
     for(let k=1;k<n.hist.length;k++){
-      const a=k/n.hist.length;x.strokeStyle='rgba('+C+','+(.65*a*a)+')';x.lineWidth=.6+2.4*a*(.5+e);
+      const a=k/n.hist.length;x.strokeStyle='rgba('+C+','+(.65*a*a)+')';x.lineWidth=.6+3*a*(.5+e);
       x.beginPath();x.moveTo(n.hist[k-1][0],n.hist[k-1][1]);x.lineTo(n.hist[k][0],n.hist[k][1]);x.stroke();
     }
-    const r=1+3.2*e,al=.35+.65*Math.max(e,S.d);
+    const r=1.2+3.8*e,al=.4+.6*Math.max(e,S.d);
     const g=x.createRadialGradient(px,py,0,px,py,r*5);g.addColorStop(0,'rgba(210,255,255,'+al+')');g.addColorStop(.3,'rgba('+C+','+al*.6+')');g.addColorStop(1,'rgba('+C+',0)');
     x.fillStyle=g;x.beginPath();x.arc(px,py,r*5,0,TAU);x.fill();
   }
@@ -194,34 +194,29 @@ function frame(now){
   if(tF===null&&fatto.letto&&nAr>=NS-2)tF=t;
   if(rel>=0&&rel<1.2){const f=1-rel/1.2;x.fillStyle='rgba(200,255,255,'+f*.55+')';x.fillRect(0,0,W,H);
     x.strokeStyle='rgba('+C+','+f+')';x.lineWidth=3;x.beginPath();x.arc(cx,cy,R*(1+(1-f)*2.4),0,TAU);x.stroke()}
-  if(rel>=3.6){x.fillStyle='rgba(1,3,5,'+clamp01((rel-3.6)/1)+')';x.fillRect(0,0,W,H)}
+  if(rel>=10){x.fillStyle='rgba(1,3,5,'+clamp01((rel-10)/1)+')';x.fillRect(0,0,W,H)}
+  /* --- righe a schermo --- */
+  RIGHE.forEach((r,i)=>{if(t>r[0]&&!fatto['r'+i]){fatto['r'+i]=1;riga(r[1],r[2])}});
+  if(t>3.0&&!fatto.v1){fatto.v1=1;dire('Inizializzazione dei sistemi completata. Rete neurale online.')}
+  if(t>11&&!fatto.letto)fatto.letto=1;
   /* --- eventi --- */
   if(rel>=0&&!fatto.tit){fatto.tit=1;$('#tx').innerHTML='';$('#tit').classList.add('s','g');tono(90,40,1.2,.25,'sawtooth');tono(880,1760,.8,.05,'sine');tono(660,1320,.9,.04,'triangle',.1);
-    dire('Bentornato, signore.',()=>{$('#sub').textContent='BENTORNATO, SIGNORE';$('#sub').classList.add('s')},null)}
-  if(rel>=2.8&&!fatto.out){fatto.out=1;$('#tit').classList.remove('s','g');$('#sub').classList.remove('s')}
-  if(rel>=4.8){fine();return}
-  if(t>45){fine();return}
+    $('#sub').textContent=(saluto()+', Stefano').toUpperCase();$('#sub').classList.add('s');dire(saluto()+' Stefano. Tutti i sistemi sono operativi, come sempre in modo impeccabile. Sono qui, signore. Mi faccia sapere in cosa posso esserle utile.')}
+  if(rel>=9&&!fatto.out){fatto.out=1;$('#tit').classList.remove('s','g');$('#sub').classList.remove('s')}
+  if(rel>=11.3){fine();return}
+  if(t>60){fine();return}
   requestAnimationFrame(frame);
 }
 
-/* ---- testo a schermo + voce, in sincrono come nella build attuale ---- */
-const SEQ=[
- ['Inizializzazione dei sistemi completata.','INIZIALIZZAZIONE SISTEMI','OK'],
- ['Rete neurale online.','RETE NEURALE','ONLINE'],
- ['Modulo vocale sincronizzato.','MODULO VOCALE','SINCRONIZZATO'],
- ['Domotica connessa.','DOMOTICA · SWITCHBOT','CONNESSA'],
- ['Sensori ambientali attivi.','SENSORI AMBIENTALI','ATTIVI'],
- ['Agenda e calendario caricati.','AGENDA · CALENDARIO','CARICATI']];
+/* ---- testo a schermo (silenzioso) + voce SOLO come nella build attuale ---- */
+// la voce dice soltanto la frase iniziale e, alla fine, il briefing; le righe a schermo sono solo scritte
+const RIGHE=[[3.2,'INIZIALIZZAZIONE SISTEMI','OK'],[4.6,'RETE NEURALE','ONLINE'],[6.0,'MEMORIA: 1284 NEURONI · 2568 SINAPSI',''],[7.4,'METEO AGGIORNATO','OK'],[8.8,'CALENDARIO: 3 EVENTI OGGI',''],[10.2,'YOUTUBE: 12,4K ISCRITTI','']];
 function riga(a,b){
-  const d=document.createElement('div');d.innerHTML=a+' · <b>'+b+'</b>';$('#tx').appendChild(d);
+  const d=document.createElement('div');d.innerHTML=a+(b?' · <b>'+b+'</b>':'');$('#tx').appendChild(d);
   requestAnimationFrame(()=>d.classList.add('s'));bip();
   const k=$('#tx').children;if(k.length>4)k[0].remove();
 }
-function leggi(k,id){
-  if(id!==leggi.id)return;
-  if(k>=SEQ.length){fatto.letto=1;return}
-  dire(SEQ[k][0],()=>riga(SEQ[k][1],SEQ[k][2]),()=>setTimeout(()=>leggi(k+1,id),180));
-}
+function saluto(){const h=new Date().getHours();return h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera'}
 function fine(){vivo=false;try{speechSynthesis.cancel()}catch(e){}$('#rep').classList.add('s');x.setTransform(1,0,0,1,0,0);x.fillStyle='#010305';x.fillRect(0,0,cv.width,cv.height)}
 function avvia(){
   audio();try{speechSynthesis.cancel()}catch(e){}
@@ -229,9 +224,7 @@ function avvia(){
   $('#tx').innerHTML='';$('#tit').className='';$('#sub').className='';$('#sub').textContent='';$('#rep').classList.remove('s');
   nodi.forEach(n=>{n.hist=[];n.stato=0;n.partenza=null});
   fatto={};tF=null;frame.p=0;T0=performance.now();vivo=true;
-  leggi.id=(leggi.id||0)+1;const id=leggi.id;
   modem();
-  setTimeout(()=>leggi(0,id),3000);
   requestAnimationFrame(frame);
 }
 $('#go').addEventListener('click',avvia);
