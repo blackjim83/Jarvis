@@ -107,7 +107,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,1fr) mi
 .ev.casa div{grid-template-columns:118px 1fr}
 .ev.next div{grid-template-columns:96px 1fr;font-size:11px}
 .agg{font-size:9px;opacity:.55;letter-spacing:.1em}
-.mem canvas{width:100%;height:100px;display:block;border:1px solid var(--dim);border-radius:10px;background:var(--soft)}
+.mem canvas{width:100%;height:190px;display:block;border:1px solid var(--dim);border-radius:10px;background:var(--soft)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .stats div{border:1px solid var(--dim);border-radius:8px;padding:6px 4px;text-align:center}
 .stats b{display:block;font-size:15px;margin-bottom:2px}
@@ -330,7 +330,7 @@ body.kb{overflow-y:auto}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.1.1';
+const VERSIONE='11.2.0';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -515,15 +515,51 @@ function costruisci(n){
   }
   for(let i=1;i<N;i++){const d=[];for(let j=0;j<i;j++)d.push([j,(nodi[i].x-nodi[j].x)**2+(nodi[i].y-nodi[j].y)**2]);d.sort((p,q)=>p[1]-q[1]);d.slice(0,2).forEach(x=>archiN.push([i,x[0]]))}
 }
+/* volo continuo dentro la rete neurale: i nodi scorrono verso di noi e vengono riciclati in lontananza */
+let flow=[],flowT=0,flowN=90,flowRoll=0;
+const FZ0=.18,FZ1=2.4,FLINK=.62;
+function flowNodo(z){const a=Math.random()*6.2832,r=.14+Math.pow(Math.random(),.7)*.95;return{x:Math.cos(a)*r,y:Math.sin(a)*r,z:z,f:Math.random()*6.28,nuovo:0}}
+function flowAdegua(){
+  while(flow.length<flowN)flow.push(flowNodo(FZ0+Math.random()*(FZ1-FZ0)));
+  if(flow.length>flowN)flow.length=flowN;
+}
 function disegnaRete(t){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
   if(w&&cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  let dt=flowT?(t-flowT)/1000:.016;flowT=t;if(dt>.1||dt<0)dt=.016;
+  if(!w||!h){requestAnimationFrame(disegnaRete);return}
+  flowAdegua();
+  flowRoll+=dt*.045;
+  const cr=Math.cos(flowRoll),sr=Math.sin(flowRoll),F=Math.min(w,h*1.9)*.55,mx=w/2,my=h/2;
   cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);
   cx.strokeStyle=COL;cx.fillStyle=COL;cx.lineWidth=1;
-  const P=n=>[(n.x+Math.sin(t/2500+n.f)*.012)*w,(n.y+Math.cos(t/2900+n.f)*.012)*h];
-  cx.globalAlpha=.28;
-  archiN.forEach(([a,b])=>{const A=P(nodi[a]),B=P(nodi[b]);cx.beginPath();cx.moveTo(A[0],A[1]);cx.lineTo(B[0],B[1]);cx.stroke()});
-  nodi.forEach((n,i)=>{const p=P(n),pulse=.5+.5*Math.sin(t/700+n.f);n.nuovo=Math.max(0,n.nuovo-.004);cx.globalAlpha=.5+.4*pulse;cx.beginPath();cx.arc(p[0],p[1],(i===0?4:2.2)+n.nuovo*7,0,6.283);cx.fill()});
+  const pr=[];
+  for(const n of flow){
+    n.z-=dt*.2;
+    if(n.z<FZ0){Object.assign(n,flowNodo(FZ1-Math.random()*.15))}
+    n.nuovo=Math.max(0,n.nuovo-dt*.4);
+    // lieve ondeggiamento + rotazione lenta attorno all'asse di marcia
+    const ox=n.x+Math.sin(t/2600+n.f)*.03,oy=n.y+Math.cos(t/3100+n.f)*.03;
+    const x=ox*cr-oy*sr,y=ox*sr+oy*cr;
+    const k=F/n.z;
+    const lon=1-Math.min(1,(n.z-FZ0)/(FZ1-FZ0));      // 1 vicino, 0 lontano
+    const fade=Math.min(1,lon*2.5)*Math.min(1,(n.z-FZ0)*5); // sparisce in lontananza e appena prima di superarci
+    pr.push({X:mx+x*k,Y:my+y*k,k:k,a:fade,x:ox,y:oy,z:n.z,n:n});
+  }
+  cx.lineWidth=1;
+  for(let i=0;i<pr.length;i++){const A=pr[i];
+    for(let j=i+1;j<pr.length;j++){const B=pr[j];
+      const dx=A.x-B.x,dy=A.y-B.y,dz=A.z-B.z,d2=dx*dx+dy*dy+dz*dz;
+      if(d2>FLINK*FLINK)continue;
+      const al=(1-Math.sqrt(d2)/FLINK)*Math.min(A.a,B.a)*.55;
+      if(al<.02)continue;
+      cx.globalAlpha=al;cx.beginPath();cx.moveTo(A.X,A.Y);cx.lineTo(B.X,B.Y);cx.stroke();
+    }}
+  for(const q of pr){
+    const pulse=.5+.5*Math.sin(t/700+q.n.f);
+    cx.globalAlpha=Math.min(1,q.a)*(.55+.4*pulse);
+    cx.beginPath();cx.arc(q.X,q.Y,Math.max(.6,Math.min(5,q.k*.012))+q.n.nuovo*5,0,6.283);cx.fill();
+  }
   cx.globalAlpha=1;requestAnimationFrame(disegnaRete);
 }
 function aggiornaStats(st,nuovi){
@@ -531,7 +567,7 @@ function aggiornaStats(st,nuovi){
   $('#nR').textContent=st.ricordi;$('#nC').textContent=st.conversazioni;$('#nG').textContent=st.giorni;
   costruisci(st.ricordi);
   $('#nS').textContent=archiN.length;
-  (nuovi||[]).forEach((_,k)=>{const n=nodi[nodi.length-1-k];if(n&&n!==nodi[0])n.nuovo=1});
+  flowN=Math.round(70+Math.min(st.ricordi||0,150)*.4);(nuovi||[]).forEach(()=>{const n=flow[Math.floor(Math.random()*flow.length)];if(n)n.nuovo=1});
 }
 function mostraRecenti(){const u=$('#ult');u.innerHTML='';recenti.slice(-3).forEach(r=>{const d=document.createElement('div');d.textContent='◆ '+r;u.appendChild(d)})}
 async function caricaStato(){
