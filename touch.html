@@ -340,7 +340,7 @@ body.kb{overflow-y:auto}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.4.0';
+const VERSIONE='11.4.2';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -1736,6 +1736,8 @@ async function avvia(){
   let salta=false;
   $('#bSkip').onclick=()=>{salta=true;BOOT.chiudi();fermaVoce()};
   BOOT.parti();
+  // se la voce Gemini non risponde (per esempio quota esaurita) lo si vede subito anche sotto la schermata di avvio
+  let vAvv=false;const vT=setInterval(()=>{if(!$('#boot')){clearInterval(vT);return}const e=$('#s_voce');if(!vAvv&&e&&/wa|ko/.test(e.className)){vAvv=true;BOOT.riga('VOCE GEMINI','NON DISPONIBILE')}},600);
   const dati=Promise.race([Promise.all([caricaStato(),pannello('meteo',true),pannello('scadenze',true),ytCarica(false)]),sleep(12000)]);
   const att=async s=>{while(!salta&&BOOT.t()<s)await sleep(80)};
   try{
@@ -1814,7 +1816,20 @@ function modem(){
 }
 function tono(f0,f1,d,v,tipo,quando){if(!ac)return;osc(f0,f1,ac.currentTime+(quando||0),d,v,tipo,ac.destination)}
 function bip(){tono(1500+Math.random()*900,1500,.05,.02,'square')}
-
+function sintFinale(){ // chiusura elegante in stile synth anni '70: glissando morbido, filtro che si chiude, eco soffusa
+  if(!ac)return;const t=ac.currentTime+.02,D=3.6,nv=(typeof notte==='function'&&notte())?.45:1,V=.055*nv;
+  const out=ac.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(V,t+.35);out.gain.setValueAtTime(V,t+1.5);out.gain.exponentialRampToValueAtTime(.0006,t+D);
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=4;
+  lp.frequency.setValueAtTime(1900,t);lp.frequency.exponentialRampToValueAtTime(160,t+D*.9);
+  const dl=ac.createDelay(1);dl.delayTime.value=.38;const fb=ac.createGain();fb.gain.value=.34;const wet=ac.createGain();wet.gain.value=.3;
+  lp.connect(out);out.connect(ac.destination);out.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(ac.destination);
+  [['triangle',1,0,.7],['sawtooth',1.004,4,.18],['sine',.5,-3,.6]].forEach(([tipo,m,det,g])=>{
+    const o=ac.createOscillator(),og=ac.createGain();og.gain.value=g;o.type=tipo;o.detune.value=det;
+    o.frequency.setValueAtTime(330*m,t);o.frequency.exponentialRampToValueAtTime(660*m,t+.6);o.frequency.exponentialRampToValueAtTime(55*m,t+D*.95);
+    const lf=ac.createOscillator(),lg=ac.createGain();lf.frequency.value=4.6;lg.gain.value=6;lf.connect(lg);lg.connect(o.detune);lf.start(t);lf.stop(t+D+.1);
+    o.connect(og);og.connect(lp);o.start(t);o.stop(t+D+.1);
+  });
+}
 /* ================= RETE NEURALE DI FONDO ================= */
 const NS=300,NX=150,NN=NS+NX;
 const nodi=[];
@@ -1952,7 +1967,7 @@ function frame(now){
     x.strokeStyle='rgba('+C+','+f+')';x.lineWidth=3;x.beginPath();x.arc(cx,cy,R*(1+(1-f)*2.4),0,TAU);x.stroke()}
   /* --- eventi --- */
   if(rel>=0&&!fatto.tit){fatto.tit=1;$('#bTx').innerHTML='';const bt=$('#boot .bt');bt.classList.remove('off');bt.classList.add('fin','s','g');
-    tono(90,40,1.2,.25,'sawtooth');tono(880,1760,.8,.05,'sine');tono(660,1320,.9,.04,'triangle',.1);
+    sintFinale();
     $('#bSub').textContent=(salutoOra()+', Stefano').toUpperCase();$('#bSub').classList.add('s');climaxRes&&climaxRes()}
   requestAnimationFrame(frame);
 }
