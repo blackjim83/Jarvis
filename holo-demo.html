@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Jarvis · Hologram mode (demo)</title>
+<style>
+:root{--c:25,227,240;--rx:0deg;--ry:0deg}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 55%,#06222b 0%,#020a0e 55%,#010305 100%);overflow:hidden;color:rgb(var(--c));font-family:ui-monospace,Menlo,Consolas,monospace;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none}
+#sc{position:fixed;inset:0;perspective:1100px;perspective-origin:50% 45%;overflow:hidden}
+#rig{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(var(--ry))}
+#gl{position:absolute;left:50%;top:46%;width:var(--g);height:var(--g);margin:calc(var(--g)/-2) 0 0 calc(var(--g)/-2);transform:translateZ(0)}
+.base{position:absolute;left:50%;top:calc(46% + var(--g)*.5);width:calc(var(--g)*1.25);height:calc(var(--g)*1.25);margin:calc(var(--g)*-.625) 0 0 calc(var(--g)*-.625);transform:rotateX(78deg) translateZ(-10px);border-radius:50%;
+  background:radial-gradient(circle,rgba(var(--c),.28) 0%,rgba(var(--c),.08) 40%,rgba(var(--c),0) 62%);}
+.base i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(var(--c),.5);box-shadow:0 0 18px rgba(var(--c),.45),inset 0 0 18px rgba(var(--c),.3)}
+.base i:nth-child(2){inset:12%;opacity:.55;animation:rg 7s linear infinite;border-style:dashed}
+.base i:nth-child(3){inset:26%;opacity:.8;animation:rg 11s linear infinite reverse}
+@keyframes rg{to{transform:rotate(360deg)}}
+.cone{position:absolute;left:50%;top:calc(46% - var(--g)*.5);width:calc(var(--g)*.9);height:var(--g);margin-left:calc(var(--g)*-.45);
+  background:linear-gradient(to top,rgba(var(--c),.16),rgba(var(--c),0) 85%);clip-path:polygon(18% 100%,82% 100%,100% 0,0 0);transform:translateZ(-5px);opacity:.7;animation:fl 5s infinite}
+.card{position:absolute;left:50%;top:50%;width:var(--cw);padding:12px 14px 13px;border:1px solid rgba(var(--c),.55);border-radius:10px;background:linear-gradient(160deg,rgba(var(--c),.17),rgba(var(--c),.04));box-shadow:0 0 22px rgba(var(--c),.22),inset 0 0 22px rgba(var(--c),.1);
+  transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .4s;will-change:transform;cursor:pointer;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(var(--c),.07) 0 1px,transparent 1px 3px);pointer-events:none}
+.card::after{content:"";position:absolute;left:0;right:0;height:38%;top:-40%;background:linear-gradient(to bottom,rgba(var(--c),0),rgba(var(--c),.18),rgba(var(--c),0));animation:sw 5.5s linear infinite;pointer-events:none}
+@keyframes sw{to{top:110%}}
+.card h3{flex-wrap:wrap;gap:2px 8px;margin:0 0 8px;font-weight:400;font-size:9.5px;letter-spacing:.3em;opacity:.85;display:flex;justify-content:space-between}
+.card h3 span{opacity:.6}
+.big{font-family:ui-sans-serif,system-ui,sans-serif;font-weight:200;font-size:clamp(28px,4.4vmin,46px);line-height:1;text-shadow:0 0 14px rgba(var(--c),.8),1px 0 rgba(255,60,200,.25),-1px 0 rgba(60,255,255,.25)}
+.row{display:flex;justify-content:space-between;font-size:11px;padding:4px 0;border-bottom:1px solid rgba(var(--c),.18);gap:10px}
+.row:last-child{border:0}.row b{font-weight:400;opacity:.65;font-size:10px}
+.sm{font-size:10px;opacity:.7;letter-spacing:.12em;margin-top:6px}
+.bar{height:3px;background:rgba(var(--c),.2);margin-top:8px;border-radius:2px}.bar i{display:block;height:100%;background:rgb(var(--c));box-shadow:0 0 8px rgb(var(--c));width:62%;animation:ba 6s ease-in-out infinite}
+@keyframes ba{50%{width:88%}}
+.bob{animation:bob 6s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -7px}}
+@keyframes fl{0%,100%{opacity:.7}46%{opacity:.7}48%{opacity:.35}50%{opacity:.8}52%{opacity:.4}}
+.card{animation:fl 7s infinite,bob 6s ease-in-out infinite}
+#hud{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));text-align:center;font-size:10px;letter-spacing:.4em;opacity:.7;pointer-events:none}
+#hud b{display:block;font-family:ui-sans-serif,system-ui,sans-serif;font-weight:200;font-size:clamp(18px,3.2vmin,28px);letter-spacing:.5em;padding-left:.5em;margin-bottom:4px;text-shadow:0 0 18px rgb(var(--c))}
+#help{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));text-align:center;font-size:9.5px;letter-spacing:.22em;opacity:.55;pointer-events:none;padding:0 14px}
+#tilt{position:fixed;right:14px;bottom:max(40px,calc(env(safe-area-inset-bottom) + 28px));z-index:5;font:inherit;font-size:10px;letter-spacing:.2em;color:rgb(var(--c));background:rgba(2,10,14,.9);border:1px solid rgba(var(--c),.5);border-radius:8px;padding:9px 12px;display:none;cursor:pointer}
+.vig{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.14) 2px 3px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55))}
+</style></head><body>
+<div id="sc"><div id="rig">
+  <div class="cone"></div>
+  <div class="base"><i></i><i></i><i></i></div>
+  <canvas id="gl"></canvas>
+
+  <div class="card" data-k="meteo"><h3>METEO <span>BRUGNATO</span></h3><div class="big" id="t">3.4°C</div><div class="sm">COPERTO · UMIDITÀ 81%</div><div class="bar"><i></i></div></div>
+  <div class="card" data-k="casa"><h3>CASA <span>MEDIE</span></h3><div class="row">TEMPERATURA<b id="tc">20,5°C</b></div><div class="row">UMIDITÀ<b>48%</b></div><div class="row">PORTA<b>CHIUSA A CHIAVE</b></div><div class="row">ALLARME<b>ATTIVO</b></div></div>
+  <div class="card" data-k="agenda"><h3>IMPEGNI <span>OGGI</span></h3><div class="row">09:30<b>DENTISTA</b></div><div class="row">14:10<b>CALL CLIENTE</b></div><div class="row">16:00<b>MONTAGGIO VIDEO</b></div></div>
+  <div class="card" data-k="mem"><h3>MEMORIA <span>RETE NEURALE</span></h3><div class="big">1.284</div><div class="sm">NEURONI · 2.568 SINAPSI</div><div class="bar"><i style="animation-delay:-2s"></i></div></div>
+  <div class="card" data-k="yt"><h3>YOUTUBE <span>70s EMPIRE</span></h3><div class="big">12,4K</div><div class="sm">ISCRITTI · +38 OGGI</div><div class="bar"><i style="animation-delay:-4s"></i></div></div>
+  <div class="card" data-k="sis"><h3>SISTEMA <span>MK II</span></h3><div class="row">CERVELLO<b>OK</b></div><div class="row">VOCE GEMINI<b>OK</b></div><div class="row">DOMOTICA<b>OK</b></div></div>
+</div></div>
+<div class="vig"></div>
+<div id="hud"><b>J.A.R.V.I.S.</b>MODALITÀ OLOGRAMMA · DEMO</div>
+<button id="tilt">◎ ATTIVA INCLINAZIONE</button>
+<div id="help">MUOVI IL MOUSE · TRASCINA CON UN DITO · INCLINA IL DISPOSITIVO · TOCCA UN PANNELLO PER AVVICINARLO</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const rig=$('#rig'),cards=$$('.card');
+let W=0,H=0,port=false,G=300;
+const POS={ // [x%, y%, z, rotY]
+ land:{meteo:[-31,-26,-60,24],casa:[-33,5,-30,28],sis:[-30,34,-90,20],agenda:[31,-26,-60,-24],mem:[33,5,-30,-28],yt:[30,34,-90,-20]},
+ port:{meteo:[-24,-40,-40,16],agenda:[24,-40,-40,-16],casa:[-24,31,-40,16],mem:[24,31,-40,-16],sis:[0,0,-900,0],yt:[0,0,-900,0]}};
+function layout(){
+  W=innerWidth;H=innerHeight;port=H>W*1.05;G=Math.min(W*(port?.62:.4),H*(port?.34:.62));
+  document.documentElement.style.setProperty('--g',G+'px');$('#help').style.display=port?'none':'block';
+  const cw=port?Math.min(W*.44,200):Math.min(W*.21,250);
+  document.documentElement.style.setProperty('--cw',cw+'px');
+  const P=port?POS.port:POS.land;
+  cards.forEach(c=>{
+    const p=P[c.dataset.k];
+    c.style.display=(port&&(c.dataset.k==='sis'||c.dataset.k==='yt'))?'none':'block';
+    const fw=c.classList.contains('fw');
+    c.style.transform='translate(-50%,-50%) translate3d('+(p[0]*W/100)+'px,'+(p[1]*H/100)+'px,'+(fw?170:p[2])+'px) rotateY('+(fw?0:p[3])+'deg) scale('+(fw?1.18:1)+')';
+    c.dataset.base=c.style.transform;
+  });
+}
+addEventListener('resize',layout);layout();
+cards.forEach((c,i)=>{c.classList.add('bob');c.style.animationDelay=(-i*1.1)+'s,'+(-i*1.7)+'s';
+  c.addEventListener('click',()=>{const f=c.classList.contains('fw');cards.forEach(x=>x.classList.remove('fw'));if(!f)c.classList.add('fw');layout()})});
+/* ---- inclinazione: mouse, dito, giroscopio ---- */
+let tx=0,ty=0,cx=0,cy=0,ultimo=0,drag=false,gx=null,gy=null;
+const lim=16;
+function punta(px,py){ty=((px/W)-.5)*2*lim;tx=-((py/H)-.5)*2*lim*.7;ultimo=performance.now()}
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||drag)punta(e.clientX,e.clientY)});
+addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){drag=true;punta(e.clientX,e.clientY)}});
+addEventListener('pointerup',()=>{drag=false});
+function orient(e){if(e.gamma==null)return;gy=Math.max(-lim,Math.min(lim,e.gamma*.5));gx=Math.max(-lim*.7,Math.min(lim*.7,((e.beta||0)-(port?50:20))*-.35));ultimo=performance.now()}
+function attivaGiro(){addEventListener('deviceorientation',orient);$('#tilt').style.display='none'}
+if(window.DeviceOrientationEvent){
+  if(typeof DeviceOrientationEvent.requestPermission==='function'&&('ontouchstart' in window||navigator.maxTouchPoints>0)){
+    $('#tilt').style.display='block';
+    $('#tilt').addEventListener('click',()=>DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')attivaGiro();else $('#tilt').style.display='none'}).catch(()=>{}));
+  }else if('ontouchstart' in window&&typeof DeviceOrientationEvent.requestPermission!=='function')attivaGiro();
+}
+/* ---- ologramma centrale ---- */
+const cv=$('#gl'),x=cv.getContext('2d'),TAU=Math.PI*2,C='25,227,240';
+const rise=[...Array(60)].map(()=>({a:Math.random()*TAU,r:Math.random(),p:Math.random(),v:.08+Math.random()*.18}));
+function rgba(a){return 'rgba('+C+','+a+')'}
+function disegna(t){
+  const d=Math.min(2,devicePixelRatio||1),w=cv.clientWidth;
+  if(w&&cv.width!==Math.round(w*d)){cv.width=cv.height=Math.round(w*d)}
+  if(w){
+    x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,w);
+    const c=w/2,R=w*.34,s=t/1000;
+    // alone
+    let g=x.createRadialGradient(c,c,0,c,c,R*1.5);g.addColorStop(0,rgba(.28));g.addColorStop(1,rgba(0));x.fillStyle=g;x.beginPath();x.arc(c,c,R*1.5,0,TAU);x.fill();
+    // flicker olografico
+    const fl=(Math.sin(s*37)>.97)?.55:1;x.globalAlpha=fl;
+    // meridiani e paralleli (globo a fil di ferro)
+    const rot=s*.5,tilt=.4,ct=Math.cos(tilt),st=Math.sin(tilt);
+    const pr=(X,Y,Z)=>{const a=X*Math.cos(rot)+Z*Math.sin(rot),z0=-X*Math.sin(rot)+Z*Math.cos(rot),b=Y*ct-z0*st,z1=Y*st+z0*ct;return[c+a*R,c+b*R,z1]};
+    x.lineWidth=1;
+    for(let m=0;m<12;m++){const a0=m/12*Math.PI;let pv=null;for(let i=0;i<=48;i++){const u=i/48*TAU,P=pr(Math.cos(u)*Math.cos(a0),Math.sin(u),Math.cos(u)*Math.sin(a0));if(pv){x.strokeStyle=rgba(.12+.5*(P[2]+1)/2);x.beginPath();x.moveTo(pv[0],pv[1]);x.lineTo(P[0],P[1]);x.stroke()}pv=P}}
+    for(let l=-4;l<=4;l++){const y=l/5,rr=Math.sqrt(1-y*y);let pv=null;for(let i=0;i<=48;i++){const u=i/48*TAU,P=pr(Math.cos(u)*rr,y,Math.sin(u)*rr);if(pv){x.strokeStyle=rgba(.1+.45*(P[2]+1)/2);x.beginPath();x.moveTo(pv[0],pv[1]);x.lineTo(P[0],P[1]);x.stroke()}pv=P}}
+    // anelli orbitali
+    [[1.25,.9,s*.7],[1.45,1.3,-s*.5]].forEach(([r,tl,ph],k)=>{x.strokeStyle=rgba(.55-k*.2);x.lineWidth=1.4;x.beginPath();for(let i=0;i<=80;i++){const u=i/80*TAU,X=Math.cos(u)*r,Z=Math.sin(u)*r,Y=Z*Math.sin(tl)*.5,Z2=Z*Math.cos(tl);const a=X*Math.cos(ph)+Z2*Math.sin(ph),b=-X*Math.sin(ph)+Z2*Math.cos(ph);const px=c+a*R,py=c+(Y+b*.25)*R;i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+      const us=s*(1.1+k*.5),X=Math.cos(us)*r,Z=Math.sin(us)*r,Y=Z*Math.sin(tl)*.5,Z2=Z*Math.cos(tl),a=X*Math.cos(ph)+Z2*Math.sin(ph),b=-X*Math.sin(ph)+Z2*Math.cos(ph);
+      const px=c+a*R,py=c+(Y+b*.25)*R,gg=x.createRadialGradient(px,py,0,px,py,10);gg.addColorStop(0,rgba(1));gg.addColorStop(1,rgba(0));x.fillStyle=gg;x.beginPath();x.arc(px,py,10,0,TAU);x.fill()});
+    // banda di scansione
+    const yy=c+Math.sin(s*1.3)*R*.95;x.save();x.beginPath();x.arc(c,c,R*1.05,0,TAU);x.clip();
+    g=x.createLinearGradient(0,yy-R*.18,0,yy+R*.18);g.addColorStop(0,rgba(0));g.addColorStop(.5,rgba(.3));g.addColorStop(1,rgba(0));x.fillStyle=g;x.fillRect(0,yy-R*.18,w,R*.36);
+    x.strokeStyle=rgba(.9);x.lineWidth=1.5;x.beginPath();x.moveTo(c-R*1.1,yy);x.lineTo(c+R*1.1,yy);x.stroke();x.restore();
+    // particelle che salgono dalla base
+    rise.forEach(p=>{p.p=(p.p+p.v*.016)%1;const rr=p.r*R*.9,X=c+Math.cos(p.a)*rr*(1-p.p*.5),Y=c+R*1.05-p.p*R*2.1;x.fillStyle=rgba(.7*(1-p.p));x.fillRect(X,Y,1.6,1.6)});
+    x.globalAlpha=1;
+  }
+  // inclinazione fluida (autodondolio se nessuno tocca)
+  const idle=performance.now()-ultimo>2500;
+  let ty2=ty,tx2=tx;
+  if(gx!==null&&!idle){ty2=gy;tx2=gx}
+  if(idle){ty2=Math.sin(t/3600)*7;tx2=Math.cos(t/4700)*3.5}
+  cx+=(tx2-cx)*.06;cy+=(ty2-cy)*.06;
+  rig.style.setProperty('--rx',cx.toFixed(2)+'deg');rig.style.setProperty('--ry',cy.toFixed(2)+'deg');
+  requestAnimationFrame(disegna);
+}
+requestAnimationFrame(disegna);
+setInterval(()=>{const v=(3.4+(Math.random()-.5)*.2).toFixed(1);$('#t').textContent=v+'°C';$('#tc').textContent=(20.5+(Math.random()-.5)*.2).toFixed(1).replace('.',',')+'°C'},3000);
+</script></body></html>
