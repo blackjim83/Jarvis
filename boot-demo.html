@@ -23,7 +23,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 </style></head><body>
 <canvas id="c"></canvas><div id="tit">J.A.R.V.I.S.</div><div id="sub"></div><div id="tx"></div>
 <div id="rep">↻ RIVEDI</div>
-<div id="go"><button>▶ AVVIA SEQUENZA</button><small>DEMO V2 · MODEM D'ALTRI TEMPI + VOCE DI JARVIS<br>LA VOCE DICE SOLO CIÒ CHE DICE LA BUILD ATTUALE<br>SERVE UN TOCCO PER ATTIVARE I SUONI · ALZA IL VOLUME</small></div>
+<div id="go"><button>▶ AVVIA SEQUENZA</button><small>DEMO V2 · MODEM D'ALTRI TEMPI + VOCE DI JARVIS<br>VOCE GEMINI: COME NELLA BUILD ATTUALE<br>SERVE UN TOCCO PER ATTIVARE I SUONI · ALZA IL VOLUME</small></div>
 <script>
 const cv=document.getElementById('c'),x=cv.getContext('2d');
 const $=s=>document.querySelector(s);
@@ -77,19 +77,37 @@ function modem(){
 function tono(f0,f1,d,v,tipo,quando){if(!ac)return;osc(f0,f1,ac.currentTime+(quando||0),d,v,tipo,ac.destination)}
 function bip(){tono(1500+rnd()*900,1500,.05,.02,'square')}
 
-/* ================= VOCE DI JARVIS (qui voce del dispositivo; nella build vera usa Gemini) ================= */
-let vocePref=null;
-function scegliVoce(){try{const v=speechSynthesis.getVoices().filter(x=>/^it/i.test(x.lang));vocePref=v.find(x=>/luca|federica|alice|paola|elsa|cosimo|google.*italiano/i.test(x.name))||v[0]||null}catch(e){}}
-try{speechSynthesis.onvoiceschanged=scegliVoce;scegliVoce()}catch(e){}
-function dire(testo,quando,fine){
-  let fatto=false,avv=false;const ok=()=>{if(!fatto){fatto=true;fine&&fine()}};const via=quando;quando=()=>{if(!avv){avv=true;via&&via()}};
-  try{
-    const u=new SpeechSynthesisUtterance(testo);u.lang='it-IT';if(vocePref)u.voice=vocePref;u.rate=1.08;u.pitch=.92;
-    u.onstart=()=>quando();u.onend=()=>{quando();ok()};u.onerror=()=>{quando();setTimeout(ok,2200)};
-    speechSynthesis.speak(u);
-    // se la voce non parte (silenziata o non disponibile) si prosegue a tempo
-    setTimeout(()=>{if(!avv&&!fatto){try{speechSynthesis.cancel()}catch(e){}quando();setTimeout(ok,2200)}},1800);
-  }catch(e){quando&&quando();setTimeout(ok,2200)}
+/* ================= VOCE DI JARVIS: la stessa voce Gemini della build attuale ================= */
+// legge indirizzo e codice salvati da touch.html (stesso sito, quindi stessa memoria del browser)
+const player=new Audio();
+function cfgV(){try{return{url:localStorage.getItem('j_url')||'',code:localStorage.getItem('j_code')||''}}catch(e){return{url:'',code:''}}}
+const cacheV={};
+function prepara(testo){
+  if(cacheV[testo])return cacheV[testo];
+  const c=cfgV();
+  const pr=(async()=>{
+    if(!c.url||!c.code)throw new Error('nessuna configurazione');
+    let ultimo='';
+    for(let k=0;k<3;k++){
+      try{
+        const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({codice:c.code,azione:'voce',testo:testo,sussurro:false})});
+        const j=await r.json();if(j.audio)return j.audio;ultimo=j.errore||'nessun audio';
+      }catch(e){ultimo=e.message}
+      await new Promise(r=>setTimeout(r,1200));
+    }
+    throw new Error(ultimo);
+  })();
+  pr.catch(()=>{});cacheV[testo]=pr;return pr;
+}
+function sbloccaV(){try{player.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';player.play().catch(()=>{})}catch(e){}}
+function apple(testo){
+  try{const u=new SpeechSynthesisUtterance(testo);u.lang='it-IT';u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+function dire(testo){
+  prepara(testo).then(b64=>{
+    player.src='data:audio/wav;base64,'+b64;
+    player.play().catch(()=>apple(testo));
+  }).catch(()=>apple(testo));
 }
 
 /* ================= RETE NEURALE DI FONDO ================= */
@@ -197,11 +215,11 @@ function frame(now){
   if(rel>=10){x.fillStyle='rgba(1,3,5,'+clamp01((rel-10)/1)+')';x.fillRect(0,0,W,H)}
   /* --- righe a schermo --- */
   RIGHE.forEach((r,i)=>{if(t>r[0]&&!fatto['r'+i]){fatto['r'+i]=1;riga(r[1],r[2])}});
-  if(t>3.0&&!fatto.v1){fatto.v1=1;dire('Inizializzazione dei sistemi completata. Rete neurale online.')}
+  if(t>3.0&&!fatto.v1){fatto.v1=1;dire(TESTO1)}
   if(t>11&&!fatto.letto)fatto.letto=1;
   /* --- eventi --- */
   if(rel>=0&&!fatto.tit){fatto.tit=1;$('#tx').innerHTML='';$('#tit').classList.add('s','g');tono(90,40,1.2,.25,'sawtooth');tono(880,1760,.8,.05,'sine');tono(660,1320,.9,.04,'triangle',.1);
-    $('#sub').textContent=(saluto()+', Stefano').toUpperCase();$('#sub').classList.add('s');dire(saluto()+' Stefano. Tutti i sistemi sono operativi, come sempre in modo impeccabile. Sono qui, signore. Mi faccia sapere in cosa posso esserle utile.')}
+    $('#sub').textContent=(saluto()+', Stefano').toUpperCase();$('#sub').classList.add('s');dire(BRIEF)}
   if(rel>=9&&!fatto.out){fatto.out=1;$('#tit').classList.remove('s','g');$('#sub').classList.remove('s')}
   if(rel>=11.3){fine();return}
   if(t>60){fine();return}
@@ -216,10 +234,13 @@ function riga(a,b){
   requestAnimationFrame(()=>d.classList.add('s'));bip();
   const k=$('#tx').children;if(k.length>4)k[0].remove();
 }
+let TESTO1='Inizializzazione dei sistemi completata. Rete neurale online.',BRIEF='';
 function saluto(){const h=new Date().getHours();return h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera'}
-function fine(){vivo=false;try{speechSynthesis.cancel()}catch(e){}$('#rep').classList.add('s');x.setTransform(1,0,0,1,0,0);x.fillStyle='#010305';x.fillRect(0,0,cv.width,cv.height)}
+function fine(){vivo=false;try{speechSynthesis.cancel();player.pause()}catch(e){}$('#rep').classList.add('s');x.setTransform(1,0,0,1,0,0);x.fillStyle='#010305';x.fillRect(0,0,cv.width,cv.height)}
 function avvia(){
-  audio();try{speechSynthesis.cancel()}catch(e){}
+  audio();sbloccaV();try{speechSynthesis.cancel()}catch(e){}
+  BRIEF=saluto()+' Stefano. Tutti i sistemi sono operativi, come sempre in modo impeccabile. Sono qui, signore. Mi faccia sapere in cosa posso esserle utile.';
+  prepara(TESTO1);prepara(BRIEF);
   $('#go').style.opacity=0;setTimeout(()=>$('#go').style.display='none',600);
   $('#tx').innerHTML='';$('#tit').className='';$('#sub').className='';$('#sub').textContent='';$('#rep').classList.remove('s');
   nodi.forEach(n=>{n.hist=[];n.stato=0;n.partenza=null});
