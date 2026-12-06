@@ -265,7 +265,7 @@ body.ring #bar{position:relative}
   main{display:flex;flex-direction:column;overflow:visible;padding:6px 12px 14px}
   .center{order:1;overflow:visible}
   #sx{order:2;overflow:visible}#dx{order:3;overflow:visible}.col{overflow:visible}
-  #orbc{width:min(100%,82vw,480px);min-width:0;margin:6px 0}
+  #orbc{width:min(100%,68vw,480px);min-width:0;margin:4px 0}
   .rows{max-height:none}
   #bar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(2,6,9,.92);border-top:1px solid var(--dim);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
   .tb{height:40px}
@@ -273,6 +273,18 @@ body.ring #bar{position:relative}
   .top .stt{display:none}#toast{bottom:100px}
 }
 @media(max-width:700px){#conc{top:96px;left:50%;transform:translateX(-50%);font-size:8px;padding:3px 8px;white-space:nowrap}.top{padding-top:34px}.top h1{font-size:19px;letter-spacing:.3em;padding-left:.3em}#ora{top:8px;right:12px;font-size:14px}#avv{top:30px;right:12px;font-size:8px}#sint{top:44px;right:12px;font-size:8px}#snd{top:30px;left:12px;font-size:8px;display:none}#cfg{top:8px;left:12px;font-size:9px;padding:4px 0}}
+/* ---------- iPhone in verticale: comandi in alto in una fascia ordinata e premibile ---------- */
+@media(max-width:700px){
+  #tools{position:relative;z-index:30;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:calc(env(safe-area-inset-top) + 6px) 10px 2px}
+  #tools>#sint{display:none!important}#tools>#sint[style*="block"]{display:inline-flex!important}
+  #tools>*:not(#sint){display:inline-flex!important}
+  #tools>*{position:static!important;top:auto!important;left:auto!important;right:auto!important;align-items:center;justify-content:center;white-space:nowrap;min-height:34px;padding:0 11px!important;font-size:10px!important;letter-spacing:.12em!important;border:1px solid var(--dim);border-radius:999px;background:rgba(5,16,22,.72);opacity:.85!important;-webkit-tap-highlight-color:transparent}
+  #tools>*:active{background:rgba(25,227,240,.18)}
+  #tools>.on,#tools>#cam.on,#tools>#pres.on{border-color:var(--ok);color:var(--ok)}
+  #tools>#ora{order:99;margin-left:auto;border:0;background:none;min-height:34px;font-size:15px!important;letter-spacing:.08em!important;pointer-events:none}
+  #snd{display:inline-flex!important}
+  .top{padding-top:6px!important}
+}
 @media(min-width:640px) and (max-width:999px){
   #sx,#dx{display:grid;grid-template-columns:1fr 1fr;align-items:start}
 }
@@ -306,8 +318,8 @@ body.ring #bar{position:relative}
 </head>
 <body data-s="idle">
 <div id="boot"><canvas id="bc"></canvas><div class="bt">J.A.R.V.I.S.</div><button id="bTap">TOCCA PER AVVIARE</button><div id="bTx"></div><div id="bSub"></div><button id="bSkip">SALTA ›</button></div>
-<div id="cfg" onclick="configura()">⚙ IMPOSTA</div>
-<div id="ora">--:--</div><div id="avv" title="Avvisi vocali di casa">◉ AVVISI</div><div id="snd">♪ SUONI</div><div id="vista" title="Anello o vista classica">◎ ANELLO</div><div id="cam" title="Chiudi le finestre con un gesto della mano davanti alla fotocamera">◉ FOTOCAMERA</div><div id="pres" title="Sveglia lo schermo quando ti fermi davanti (non quando passi)">◎ PRESENZA</div><div id="conc" title="Tocca per terminare"></div><div id="sint">⛶ SCHERMO INTERO</div>
+<div id="tools"><div id="cfg" onclick="configura()">⚙ IMPOSTA</div>
+<div id="ora">--:--</div><div id="avv" title="Avvisi vocali di casa">◉ AVVISI</div><div id="snd">♪ SUONI</div><div id="vista" title="Anello o vista classica">◎ ANELLO</div><div id="cam" title="Chiudi le finestre con un gesto della mano davanti alla fotocamera">◉ FOTOCAMERA</div><div id="pres" title="Sveglia lo schermo quando ti fermi davanti (non quando passi)">◎ PRESENZA</div><div id="sint">⛶ SCHERMO INTERO</div></div><div id="conc" title="Tocca per terminare"></div>
 <div class="top">
   <h1>J.A.R.V.I.S.</h1>
   <div class="mk"><i></i><b>MK&nbsp;II</b><span>·</span><em id="ver">BUILD</em><i></i></div>
@@ -442,7 +454,7 @@ body.ring #bar{position:relative}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='13.1.0';
+const VERSIONE='13.1.1';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -1202,7 +1214,8 @@ const RING=(()=>{
   const ORD=['meteo','agenda','casa','mappa','scadenze','memoria','youtube','prom','clima','compleanni','sistema','spese'];
   const P=ORD.map(k=>$('.panel[data-k="'+k+'"]')).filter(Boolean);
   const N=P.length,STEP=Math.PI*2/N;
-  let on=get('j_vista')!=='classica',ang=0,vel=0,drag=null,mossa=0,pausa=0,t0intro=-1e9,hold=false,mis=[],misT=0,geo=null,ultT=0,snap=null;
+  const vert=()=>innerWidth<700,chiaveV=()=>vert()?'j_vistaP':'j_vista',voglio=()=>vert()?get('j_vistaP')==='anello':get('j_vista')!=='classica';
+  let on=voglio(),ang=0,vel=0,drag=null,mossa=0,pausa=0,t0intro=-1e9,hold=false,mis=[],misT=0,geo=null,ultT=0,snap=null;
   const ease=t=>{t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3)};
   function dimensioni(){
     const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return null;
@@ -1285,13 +1298,13 @@ const RING=(()=>{
   });
   // vista anello / classica
   function imposta(v){
-    on=v;put('j_vista',v?'anello':'classica');body.classList.toggle('ring',v);
+    on=v;body.classList.toggle('ring',v);
     $('#vista').textContent=v?'◎ ANELLO':'▤ CLASSICA';
     if(v){geo=null;mis=[];applica();misura()}
     else{P.forEach(p=>{p.style.transform='';p.style.opacity='';p.style.zIndex='';p.style.pointerEvents=''});stage.style.removeProperty('--cw');oc0.style.cssText=''}
   }
-  $('#vista').onclick=()=>{vu(5);imposta(!on)};
-  addEventListener('resize',()=>{if(on){geo=null;mis=[];applica();misura()}});
+  $('#vista').onclick=()=>{vu(5);put(chiaveV(),!on?'anello':'classica');imposta(!on)};
+  addEventListener('resize',()=>{if(voglio()!==on){imposta(voglio());return}if(on){geo=null;mis=[];applica();misura()}});
   if(on){body.classList.add('ring');$('#vista').textContent='◎ ANELLO'}else $('#vista').textContent='▤ CLASSICA';
   applica();
   requestAnimationFrame(frame);
