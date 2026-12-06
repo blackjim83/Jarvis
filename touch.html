@@ -677,7 +677,7 @@ const MAP_STANZE=[['camera',137,283,438,354,'CAMERA DA LETTO',356,325],['salotto
 const MAP_SENS={camera:{x:540,y:398,lx:518,ly:412,a:'end'},salotto:{x:612,y:407,lx:636,ly:416,a:'start'},bagno:{x:168,y:672,lx:190,ly:714,a:'start'},
   corridoio:{x:552,y:765,lx:536,ly:722,a:'end'},cucina:{x:482,y:1222,lx:458,ly:1190,a:'end'},giardino:{x:42,y:1135,lx:42,ly:1068,a:'middle'}};
 const MAP_MURI='M137 283H748M908 283H1082V1250H755M672 1250H397M318 1250H137V283M137 637H380M465 637H575M575 283V655M575 770V1250M380 637V680M380 757V797M137 797H380M465 797H748M908 797H1082';
-const MAP_STUFA={x:548,y:1205},MAP_BOILER={x:344,y:664};
+const MAP_STUFA={x:546,y:1142},MAP_BOILER={x:344,y:664};
 const MAP_TENDE=[['camera',470,512,'DX'],['sx',514,552,'SX'],['bagno',722,770,'BAGNO']];
 function mapChiaveSensore(n){n=String(n||'').toLowerCase();return /salott|soggiorn/.test(n)?'salotto':/cucin/.test(n)?'cucina':/corridoi/.test(n)?'corridoio':/camera|letto/.test(n)?'camera':/bagno/.test(n)?'bagno':/giardin|ester|fuori/.test(n)?'giardino':null}
 function mapColTemp(t){
