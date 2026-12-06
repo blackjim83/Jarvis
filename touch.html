@@ -468,7 +468,7 @@ body.ring #bar{position:relative}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='13.2.1';
+const VERSIONE='13.2.2';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -3602,7 +3602,7 @@ const ACCESSO=(()=>{
   function chiediPw(){return new Promise(res=>{
     pulisci();const a=root();mostra(true,false);
     suono('id',.9);
-    a.appendChild(mk('div','at','IDENTIFICATI, PER FAVORE'));
+    a.appendChild(mk('div','at','IDENTIFICARSI, PER FAVORE'));
     const box=mk('div','box'),inp=document.createElement('input');inp.type='password';inp.placeholder='PASSWORD';inp.autocomplete='current-password';box.appendChild(inp);a.appendChild(box);
     const msg=mk('div','at');a.appendChild(msg);
     const ent=mk('button',null,'ENTRA');a.appendChild(ent);
@@ -3674,7 +3674,7 @@ const ACCESSO=(()=>{
     const b=await preparaBase();
     const t0=performance.now();let viva=true;
     const loop=now=>{if(!viva)return;disegna(cv,b,(now-t0)/1000);requestAnimationFrame(loop)};requestAnimationFrame(loop);
-    const frase='CIAO, STEFANO';
+    const frase='BENVENUTO, SIGNORE';
     for(let i=1;i<=frase.length;i++){tt.textContent=frase.slice(0,i)+'_';await sleep(70)}
     tt.textContent=frase;
     await sleep(2500);
