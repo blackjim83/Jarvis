@@ -399,7 +399,7 @@ body.ring #bar{position:relative}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.9.0';
+const VERSIONE='12.0.0';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -434,7 +434,7 @@ function testa(){
 testa();setInterval(testa,20000);
 
 /* ---------- dati dei riquadri ---------- */
-const TIT={danni:'RAPPORTO DANNI · SISTEMI',mappa:'MAPPA DELLA CASA',allarme:'ALLARME',porta:'PORTA',stufa:'STUFA A PELLET',boiler:'SCALDABAGNO',tende:'TENDE',casa:'CASA · STATO',clima:'CLIMA CASA',agenda:'EVENTI E PROSSIMI GIORNI',prom:'PROMEMORIA',memoria:'MEMORIA · RETE NEURALE',risposta:'RISPOSTA DI JARVIS',meteo:'METEO',spese:'SPESE DEL MESE',scadenze:'SCADENZE',compleanni:'COMPLEANNI E RICORRENZE',youtube:'YOUTUBE · 70s EMPIRE',casa:'CASA',sistema:'SISTEMA'};
+const TIT={cielo:'RADAR DEL CIELO',workshop:'WORKSHOP · PROGETTI',countdown:'COUNTDOWN MISSIONE',ritratto:'RITRATTO DEL GIORNO',globo:'GLOBO OLOGRAFICO · NOTIZIE',sim:'SIMULAZIONE',ricerca:'RICERCA · CONFRONTO',trad:'TRADUTTORE',danni:'RAPPORTO DANNI · SISTEMI',mappa:'MAPPA DELLA CASA',allarme:'ALLARME',porta:'PORTA',stufa:'STUFA A PELLET',boiler:'SCALDABAGNO',tende:'TENDE',casa:'CASA · STATO',clima:'CLIMA CASA',agenda:'EVENTI E PROSSIMI GIORNI',prom:'PROMEMORIA',memoria:'MEMORIA · RETE NEURALE',risposta:'RISPOSTA DI JARVIS',meteo:'METEO',spese:'SPESE DEL MESE',scadenze:'SCADENZE',compleanni:'COMPLEANNI E RICORRENZE',youtube:'YOUTUBE · 70s EMPIRE',casa:'CASA',sistema:'SISTEMA'};
 const DOMANDE={
   scadenze:"Elenca le mie scadenze dei prossimi giorni, una per riga, con data. Solo l'elenco, niente introduzioni.",
   compleanni:"Quali compleanni e ricorrenze ho nei prossimi 30 giorni? Una per riga con la data. Solo l'elenco.",
@@ -1062,6 +1062,14 @@ function riempiFinestra(k){
   if(CTRL.indexOf(k)>=0){controlli(k);return}
   if(k==='mappa'){b.appendChild(costruisciMappa(true));return}
   if(k==='danni'){diagnosticaFinestra(b);return}
+  if(k==='ricerca'){ricercaFinestra(b);return}
+  if(k==='cielo'){cieloFinestra(b);return}
+  if(k==='workshop'){workFinestra(b);return}
+  if(k==='countdown'){countFinestra(b);return}
+  if(k==='ritratto'){ritrattoFinestra(b);return}
+  if(k==='globo'){globoFinestra(b);return}
+  if(k==='sim'){simFinestra(b);return}
+  if(k==='trad'){tradFinestra(b);return}
   if(LOC[k]){[...$(LOC[k]).children].forEach((c,i)=>{if(i===0)return;const n=c.cloneNode(true);n.querySelectorAll('canvas').forEach(x=>{if(k==='memoria'){const q=document.createElement('canvas');q.className='rete2';x.replaceWith(q);reteWin=q}else x.remove()});n.removeAttribute('id');b.appendChild(n)});return}
   const cd=datoCache(k);
   const r=righe(cd?cd.v:'');
@@ -1069,7 +1077,7 @@ function riempiFinestra(k){
   r.forEach(x=>{const d=document.createElement('div');d.className='l';d.textContent=x;b.appendChild(d)});
   if(cd){const s=document.createElement('div');s.className='l';s.style.opacity='.5';s.style.fontSize='11px';s.textContent='Aggiornato alle '+new Date(cd.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});b.appendChild(s)}
 }
-function aggiorna(k){if(k==='risposta')return;if(k==='danni'){riempiFinestra('danni');return}if(k==='youtube'){ytCarica(true);return}if(k==='casa'||k==='clima'||k==='mappa'||CTRL.indexOf(k)>=0)caricaCasa(true);else if(LOC[k])caricaStato();else pannello(k,true)}
+function aggiorna(k){if(k==='risposta'||k==='ricerca'||k==='trad'||k==='sim')return;if(k==='globo'){globoCarica(true);return}if(k==='ritratto'){ritrattoGenera(true);return}if(k==='danni'){riempiFinestra('danni');return}if(k==='youtube'){ytCarica(true);return}if(k==='casa'||k==='clima'||k==='mappa'||CTRL.indexOf(k)>=0)caricaCasa(true);else if(LOC[k])caricaStato();else pannello(k,true)}
 function aggiornaAperte(){aperte().forEach(k=>{if(LOC[k]||k==='meteo'||k==='mappa')riempiFinestra(k)})}
 function mostraEsito(testo,k){const b=WB(k);const d=document.createElement('div');d.className='l';d.textContent=testo;b.insertBefore(d,b.firstChild)}
 function apri(k){
@@ -1245,6 +1253,7 @@ const RING=(()=>{
   requestAnimationFrame(frame);
   return{
     get on(){return on},
+    spin(d){vel=d*2.2;snap=null;pausa=performance.now()+6000},
     trattieni(){hold=true;body.classList.add('hold')},
     sblocca(){if(!hold&&!body.classList.contains('hold'))return;hold=false;t0intro=performance.now();body.classList.remove('hold')},
     dest(){applica();const r=oc0.getBoundingClientRect();return{cx:r.left+r.width/2,cy:r.top+r.height/2,R:r.width/2*.97}}
@@ -1271,7 +1280,6 @@ const CAMG=(()=>{
   const serve=()=>gestoOn||presOn;
   async function sincronizza(){if(serve()){return await avvia()}ferma();return true}
   function gesto(g,now){
-    if(!aperte().length){prev=null;tr=[];return}
     if(prev){
       let n=0,sx=0;
       for(let i=0;i<g.length;i++){if(Math.abs(g[i]-prev[i])>28){n++;sx+=i%Wd}}
@@ -1280,7 +1288,7 @@ const CAMG=(()=>{
       tr=tr.filter(q=>now-q.t<900);
       if(tr.length>=4&&now>blocco){
         const dx=tr[tr.length-1].x-tr[0].x,dt=tr[tr.length-1].t-tr[0].t;
-        if(Math.abs(dx)>.38&&dt<850){blocco=now+2500;tr=[];chiudiTutte(dx<0?1:-1)}  // immagine speculare: mano verso destra dell'utente = dx<0
+        if(Math.abs(dx)>.38&&dt<850){blocco=now+2500;tr=[];azioneGesto(dx<0?1:-1)}  // immagine speculare: mano verso destra dell'utente = dx<0
       }
     }
   }
@@ -1478,7 +1486,9 @@ const ANA=(()=>{
     }catch(e){toast('FOTOCAMERA NON DISPONIBILE O PERMESSO NEGATO');return false}
   }
   function spegni(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;vid.srcObject=null}
-  async function apri(q){
+  let modo='';
+  async function apri(q,m){
+    modo=m||'';
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('FOTOCAMERA NON DISPONIBILE');return}
     domanda=q||'';ambSpegni();fermaVoce();sbloccaAudio();
     try{CAMG.ferma()}catch(e){}
@@ -1500,8 +1510,9 @@ const ANA=(()=>{
     tx.textContent='Analisi in corso…';tx.classList.add('s');
     let testo='';
     try{
-      const j=await chiama({azione:'analizza',immagine:b64,domanda:domanda});
+      const j=await chiama({azione:'analizza',immagine:b64,domanda:modo==='holo'?HOLO_PROMPT:domanda});
       testo=(j&&(j.testo||j.risposta))||(j&&j.errore)||'Non sono riuscito ad analizzare l\'immagine.';
+      if(modo==='holo'){const dj=estraiJSON(testo);if(dj&&dj.componenti){holoDisegna(cvs,dj);testo=(dj.nome?dj.nome+'. ':'')+(dj.descrizione||'')}}
     }catch(e){testo='Non riesco a raggiungere il server in questo momento.'}
     el.classList.remove('scan');testo=pulisci?pulisci(testo):testo;
     tx.textContent=testo;$('#anaSc').textContent='↺ RIPROVA';busy=false;
@@ -1546,6 +1557,7 @@ async function protocolloUscita(){
       const ev=eventiAgenda().oggi.filter(e=>!e.passato&&e.orario!=='tutto il giorno').slice(0,2);
       p.push(ev.length?'Per oggi le resta: '+ev.map(e=>e.titolo+' alle '+oraParlata(e.orario)).join(' e ')+'.':'Oggi non ha altri impegni a orario.');
     }
+    ricordiPer('esco').forEach(x=>p.push('Promemoria: '+x+'.'));
     p.push(CHIAVI[Math.floor(Math.random()*CHIAVI.length)]);
     await diciPN(p.join(' '));
     if(todo.indexOf('stufa')>=0){
@@ -1681,10 +1693,638 @@ function simulaAllarme(){
   avvia_allarme('Questa è una simulazione, signore. In un caso reale, a quest\'ora, avrei già svegliato tutta la casa e lei sarebbe in ginocchio a pregare.','SIMULAZIONE ALLARME CASA');
   setTimeout(()=>{if(simAllarme)allarmeFine()},45e3);
 }
+
+/* ---------- PROMEMORIA A LUOGO / A GESTO ---------- */
+const RE_RICORDA=/^(jarvis[ ,]+)?ricordami\s+(?:di\s+|che\s+)?(.+?)\s+(?:quando|appena|prima che|prima di|al momento che)\s+(esco|uscire|vado via|me ne vado|rientro|rientrare|torno|tornare|sono a casa|arrivo a casa)[\s.!?]*$/i;
+const RE_RIC_LISTA=/cosa devo ricordare|cosa mi ricordi|promemoria.*(uscita|rientro|esco|rientr)|(uscita|rientro).*promemoria/i;
+const RE_RIC_CANC=/(cancella|elimina|svuota|togli)\s+(tutti\s+)?(i\s+)?(promemoria|ricordi)/i;
+function ricordiLeggi(){try{return JSON.parse(get('j_ricordi')||'[]')}catch(e){return []}}
+function ricordiSalva(a){put('j_ricordi',JSON.stringify(a.slice(-30)))}
+function ricordiPer(tipo){const a=ricordiLeggi(),m=a.filter(x=>x.tipo===tipo);if(m.length)ricordiSalva(a.filter(x=>x.tipo!==tipo));return m.map(x=>x.t)}
+async function ricordaDa(q){
+  const m=RE_RICORDA.exec(q.trim());if(!m)return;
+  const cosa=m[2].trim().replace(/^[a-zàèéìòù]/,c=>c),quando=m[3].toLowerCase();
+  const tipo=/^(esco|uscire|vado via|me ne vado)$/.test(quando)?'esco':'rientro';
+  const a=ricordiLeggi();a.push({t:cosa,tipo,ts:Date.now()});ricordiSalva(a);
+  await diciPN('Annotato, signore: la ricorderò '+(tipo==='esco'?'quando uscirà':'quando rientrerà')+': '+cosa+'.');
+}
+async function elencaRicordi(){
+  const a=ricordiLeggi();
+  if(!a.length){await diciPN('Non ho promemoria in sospeso, signore.');return}
+  await diciPN('Ho '+a.length+(a.length===1?' promemoria':' promemoria')+' in sospeso. '+a.map(x=>(x.tipo==='esco'?'All\'uscita: ':'Al rientro: ')+x.t).join('. ')+'.');
+}
+
+/* ---------- RICERCA AD ALTA VOCE (tabella di confronto) ---------- */
+const RE_RICERCA=/^(jarvis[ ,]+)?(confronta|paragona|fammi un confronto(?: tra| fra)?|fammi una ricerca (?:su|sul|sulla|sui|sulle)|ricerca approfondita (?:su|sul|sulla)|cerca e confronta)\s+(.+)$/i;
+let ricDati=null,ricTema='';
+function estraiJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<=a)return null;try{return JSON.parse(t.slice(a,b+1))}catch(e){return null}}
+async function ricerca(q){
+  const m=RE_RICERCA.exec(q.trim());if(!m)return;
+  const tema=(/confront|parag/i.test(m[2])?'Confronta ':'')+m[3].trim();ricTema=tema;
+  ambSpegni();fermaVoce();sbloccaAudio();setState('thinking');$('#cap').textContent='Raccolgo i dati…';
+  const prompt='Richiesta: '+tema+'. Cerca informazioni aggiornate e rispondi SOLO con un oggetto JSON valido, senza testo prima o dopo e senza markdown, con questa forma: {"titolo":"titolo breve","colonne":["Voce","A","B"],"righe":[["caratteristica","valore A","valore B"]],"punti":["fatto chiave 1","fatto chiave 2","fatto chiave 3"],"consiglio":"una frase di conclusione in italiano"}. Max 7 righe e 4 colonne, valori brevissimi, numeri reali con unità. Se non è un confronto, usa colonne ["Aspetto","Dettaglio"].';
+  try{
+    const j=await chiama({domanda:prompt,storia:[]});
+    const d=estraiJSON(j.risposta||'');
+    if(!d||!d.righe){const r=pulisci(j.risposta||'Non ho trovato dati utili.');$('#cap').textContent=r;parla(r);return}
+    ricDati=d;apri('ricerca');riempiFinestra('ricerca');
+    const voce=(d.titolo?d.titolo+'. ':'')+(d.punti||[]).slice(0,3).join('. ')+'. '+(d.consiglio||'')+' I dettagli sono nella finestra, signore.';
+    $('#cap').textContent=d.consiglio||d.titolo||'';parla(voce);
+  }catch(e){$('#cap').textContent='Non riesco a completare la ricerca.';setState('idle')}
+}
+function ricercaFinestra(b){
+  if(!ricDati){b.innerHTML='<div class="l">Nessuna ricerca.</div>';return}
+  const d=ricDati,h=document.createElement('div');h.className='l';h.style.cssText='font-size:15px;letter-spacing:.06em;margin-bottom:8px';h.textContent=d.titolo||ricTema;b.appendChild(h);
+  const w=document.createElement('div');w.style.cssText='overflow-x:auto';const t=document.createElement('table');t.style.cssText='width:100%;border-collapse:collapse;font-size:13px';
+  const riga=(arr,th)=>{const tr=document.createElement('tr');arr.forEach((c,i)=>{const e=document.createElement(th?'th':'td');e.textContent=c;e.style.cssText='padding:7px 8px;border-bottom:1px solid rgba(120,220,255,.18);text-align:left;vertical-align:top;'+(th?'font-size:11px;letter-spacing:.14em;opacity:.7;font-weight:400':(i===0?'opacity:.75':'')); tr.appendChild(e)});t.appendChild(tr)};
+  riga(d.colonne||[],true);(d.righe||[]).forEach(r=>riga(r,false));w.appendChild(t);b.appendChild(w);
+  if((d.punti||[]).length){const p=document.createElement('div');p.className='l';p.style.marginTop='12px';p.innerHTML='';d.punti.forEach(x=>{const li=document.createElement('div');li.style.cssText='padding:3px 0';li.textContent='▸ '+x;p.appendChild(li)});b.appendChild(p)}
+  if(d.consiglio){const c=document.createElement('div');c.className='l';c.style.cssText='margin-top:10px;color:var(--ok)';c.textContent=d.consiglio;b.appendChild(c)}
+}
+
+/* ---------- TRADUTTORE IN TEMPO REALE ---------- */
+const LINGUE={inglese:['en-US','inglese'],francese:['fr-FR','francese'],spagnolo:['es-ES','spagnolo'],tedesco:['de-DE','tedesco'],portoghese:['pt-PT','portoghese'],giapponese:['ja-JP','giapponese'],cinese:['zh-CN','cinese'],russo:['ru-RU','russo'],arabo:['ar-SA','arabo'],olandese:['nl-NL','olandese'],greco:['el-GR','greco'],turco:['tr-TR','turco'],polacco:['pl-PL','polacco'],svedese:['sv-SE','svedese'],coreano:['ko-KR','coreano']};
+const RE_TRAD=/^(jarvis[ ,]+)?(?:traduttore|modalit[aà] traduttore|fai da interprete|fammi da interprete|interprete|traduzione simultanea|traduci(?: tutto)?)(?:\s+(?:in|per|verso))?\s*(.*)$/i;
+const RE_FINETRAD=/(fine|basta|chiudi|esci|stop|termina|spegni)\s+(il\s+)?(traduttore|traduzione|interprete)/i;
+let tradOn=false,tradLing=null,tradDir=0,tradLog=[],tradRec=null,tradBusy=false;
+function trovaLingua(t){const x=t.toLowerCase();for(const k in LINGUE)if(x.indexOf(k)>=0)return k;return null}
+async function traduttoreDa(q){
+  const m=RE_TRAD.exec(q.trim());if(!m)return;
+  const resto=(m[2]||'').trim(),lingua=trovaLingua(resto);
+  if(!lingua){await diciPN('In quale lingua devo tradurre, signore?');return}
+  const frase=resto.replace(new RegExp('^.*?'+lingua.slice(0,-1)+'\\w*[\\s:,]*','i'),'').trim();
+  if(frase&&frase.length>1){await traduciUna(frase,lingua,0);return}
+  tradLing=lingua;tradDir=0;tradLog=[];tradOn=true;ambSpegni();fermaVoce();sbloccaAudio();apri('trad');riempiFinestra('trad');
+  await diciPN('Traduttore attivo, signore: italiano verso '+LINGUE[lingua][1]+'. Parli pure.');
+  tradAscolta();
+}
+async function traduciTesto(testo,da,a){
+  const pr='Traduci dal '+da+' al '+a+' il testo tra le virgolette. Rispondi SOLO con la traduzione, senza note, senza virgolette, senza spiegazioni.\n"'+testo+'"';
+  const j=await chiama({domanda:pr,storia:[]});return pulisci(j.risposta||'').replace(/^["«]|["»]$/g,'').trim();
+}
+function parlaLingua(t,lang){
+  return new Promise(res=>{
+    try{
+      const u=new SpeechSynthesisUtterance(t);u.lang=lang;
+      const v=(speechSynthesis.getVoices()||[]).find(x=>x.lang===lang)||(speechSynthesis.getVoices()||[]).find(x=>x.lang.slice(0,2)===lang.slice(0,2));if(v)u.voice=v;
+      u.onend=u.onerror=()=>res();speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(res,20000);
+    }catch(e){res()}
+  });
+}
+async function traduciUna(frase,lingua,dir){
+  setState('thinking');const L=LINGUE[lingua];
+  try{
+    const tr=await traduciTesto(frase,dir?L[1]:'italiano',dir?'italiano':L[1]);
+    $('#cap').textContent=tr;setState('speaking');await parlaLingua(tr,dir?'it-IT':L[0]);
+  }catch(e){$('#cap').textContent='Traduzione non riuscita.'}
+  setState('idle');
+}
+function tradAscolta(){
+  if(!tradOn||!SR||tradBusy)return;
+  const L=LINGUE[tradLing],dir=tradDir;
+  const r=new SR();tradRec=r;r.lang=dir?L[0]:'it-IT';r.interimResults=false;
+  r.onstart=()=>{setState('listening');tradStato(dir?'Ascolto in '+L[1]+'…':'Ascolto in italiano…')};
+  r.onresult=async e=>{
+    const q=e.results[0][0].transcript.trim();if(!q)return;
+    if(!dir&&RE_FINETRAD.test(q)){tradFine();return}
+    tradBusy=true;tradStato('Traduco…');setState('thinking');
+    try{
+      const tr=await traduciTesto(q,dir?L[1]:'italiano',dir?'italiano':L[1]);
+      tradLog.push({o:q,t:tr,d:dir});riempiFinestra('trad');
+      setState('speaking');await parlaLingua(tr,dir?'it-IT':L[0]);
+    }catch(err){tradStato('Traduzione non riuscita.')}
+    tradBusy=false;setState('idle');
+  };
+  r.onerror=()=>{};
+  r.onend=()=>{tradRec=null;if(tradOn)setTimeout(tradAscolta,350)};
+  try{r.start()}catch(e){tradRec=null;if(tradOn)setTimeout(tradAscolta,1200)}
+}
+function tradFine(){tradOn=false;try{tradRec&&tradRec.abort()}catch(e){}tradRec=null;setState('idle');if(wins.trad)chiudi('trad');$('#cap').textContent='Traduttore spento.'}
+function tradStato(t){const e=document.getElementById('tradSt');if(e)e.textContent=t}
+function tradFinestra(b){
+  const L=tradLing?LINGUE[tradLing]:['',''];
+  const bar=document.createElement('div');bar.className='l';bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px';
+  const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.style.cssText='background:transparent;border:1px solid var(--c);color:var(--c);padding:6px 12px;border-radius:14px;font:inherit;font-size:11px;letter-spacing:.12em;cursor:pointer';x.onclick=f;return x};
+  bar.appendChild(mk(tradDir?'DA '+L[1].toUpperCase()+' → ITALIANO':'DA ITALIANO → '+L[1].toUpperCase(),()=>{tradDir=tradDir?0:1;try{tradRec&&tradRec.abort()}catch(e){}riempiFinestra('trad')}));
+  bar.appendChild(mk('ESCI',tradFine));b.appendChild(bar);
+  const st=document.createElement('div');st.className='l';st.id='tradSt';st.style.cssText='opacity:.6;font-size:11px;letter-spacing:.14em;margin-bottom:6px';st.textContent=tradOn?'In ascolto…':'Spento';b.appendChild(st);
+  tradLog.slice(-8).reverse().forEach(x=>{const d=document.createElement('div');d.className='l';d.style.cssText='padding:7px 0;border-bottom:1px solid rgba(120,220,255,.15)';
+    const a=document.createElement('div');a.style.cssText='opacity:.6;font-size:12px';a.textContent=x.o;const t=document.createElement('div');t.style.cssText='font-size:15px;margin-top:2px';t.textContent=x.t;d.appendChild(a);d.appendChild(t);b.appendChild(d)});
+  if(!tradLog.length){const d=document.createElement('div');d.className='l';d.style.opacity='.6';d.textContent='Parli: Jarvis traduce e ripete ad alta voce. Dica «fine traduttore» per uscire.';b.appendChild(d)}
+}
+
+/* ---------- RILEVATORE DI ANOMALIE (impara le tue abitudini) ---------- */
+const RE_ANOM=/(anomali|c'è qualcosa di strano|tutto (è )?normale in casa|cosa hai imparato)/i;
+function anomLeggi(){try{return Object.assign({stufa:[],ore:{},tot:0,ini:null,pi:null,n:0},JSON.parse(get('j_anom')||'{}'))}catch(e){return {stufa:[],ore:{},tot:0,ini:null,pi:null,n:0}}}
+function mediana(a){const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length?(b.length%2?b[m]:(b[m-1]+b[m])/2):0}
+function anomCampiona(){
+  try{
+    if(!statoC||!statoC.t||Date.now()-statoC.t>15*60e3)return;
+    const A=anomLeggi(),now=Date.now(),h=new Date().getHours();A.n++;
+    if(statoC.stufa==='on'){
+      if(!A.ini)A.ini=now;
+      const dur=(now-A.ini)/60e3,eps=A.stufa;
+      const soglia=eps.length>=5?Math.max(120,mediana(eps)*1.8,eps.slice().sort((x,y)=>x-y)[Math.floor(eps.length*.9)]*1.25):600;
+      if(dur>soglia){
+        const ore=Math.round(dur/60*10)/10;
+        const abit=eps.length>=5?' Di solito la tiene accesa circa '+Math.max(1,Math.round(mediana(eps)/60*10)/10)+' ore.':'';
+        parlaAvviso('anom|stufa|'+new Date().toDateString(),'Signore, la stufa a pellet è accesa da '+ore+' ore.'+abit+' È normale, oppure la spengo?',180,true);
+      }
+    }else if(A.ini){const d=(now-A.ini)/60e3;if(d>10){A.stufa.push(Math.round(d));A.stufa=A.stufa.slice(-30)}A.ini=null}
+    if(statoC.porta==='unlocked'){
+      A.ore[h]=(A.ore[h]||0)+1;A.tot++;
+      if(!A.pi)A.pi=now;
+      const rara=A.tot>=300&&(A.ore[h]||0)/A.tot<.02;
+      if(rara&&now-A.pi>20*60e3)parlaAvviso('anom|porta|'+new Date().toDateString()+'|'+h,'Signore, la porta è sbloccata a un\'ora insolita per le sue abitudini. È tutto a posto?',120,false);
+    }else A.pi=null;
+    put('j_anom',JSON.stringify(A));
+  }catch(e){}
+}
+setInterval(anomCampiona,60e3);
+async function rapportoAnomalie(){
+  const A=anomLeggi(),giorni=Math.round(A.n/1440*10)/10;
+  let t='Sto imparando le sue abitudini da circa '+(giorni<1?'meno di un giorno':giorni+' giorni')+'. ';
+  if(A.stufa.length>=5)t+='La stufa resta accesa in genere '+Math.round(mediana(A.stufa)/60*10)/10+' ore. ';else t+='Per la stufa mi servono ancora alcune accensioni per capire il suo ritmo. ';
+  t+=A.tot>=300?'Conosco gli orari in cui la porta resta aperta.':'Sugli orari della porta sto ancora raccogliendo dati.';
+  const ora=statoC&&statoC.stufa==='on'&&A.ini?' In questo momento la stufa è accesa da '+Math.round((Date.now()-A.ini)/3600e3*10)/10+' ore.':'';
+  await diciPN(t+ora+' Per ora non rilevo nulla di strano, signore.');
+}
+/* ---------- GESTI DELLA MANO (camera) ---------- */
+function azioneGesto(dir){
+  if(wins.globo&&typeof GLOBO!=='undefined'){GLOBO.spin(dir);return}
+  if(aperte().length){chiudiTutte(dir);return}
+  try{RING.spin(dir)}catch(e){}
+}
+
+/* ---------- RADAR DEL CIELO (calcolato sul posto, ISS in tempo reale) ---------- */
+const RE_CIELO=/(radar del cielo|mappa del cielo|cosa c['’]è nel cielo|cielo stanotte|cielo di stasera|dov['’]è la iss|stazione spaziale|pianeti visibili|che pianeti)/i;
+const STELLE=[['Sirio',6.752,-16.716],['Arturo',14.261,19.182],['Vega',18.616,38.784],['Capella',5.278,45.998],['Rigel',5.242,-8.202],['Procione',7.655,5.225],['Betelgeuse',5.919,7.407],['Altair',19.846,8.868],['Aldebaran',4.599,16.509],['Antares',16.49,-26.432],['Spica',13.42,-11.161],['Polluce',7.755,28.026],['Deneb',20.69,45.28],['Regolo',10.139,11.967],['Polare',2.53,89.264],['Fomalhaut',22.961,-29.622]];
+const EL={mercurio:[48.3313,3.24587e-5,7.0047,5e-8,29.1241,1.01444e-5,.387098,.205635,5.59e-10,168.6562,4.0923344368],venere:[76.6799,2.4659e-5,3.3946,2.75e-8,54.891,1.38374e-5,.72333,.006773,-1.302e-9,48.0052,1.6021302244],marte:[49.5574,2.11081e-5,1.8497,-1.78e-8,286.5016,2.92961e-5,1.523688,.093405,2.516e-9,18.6021,.5240207766],giove:[100.4542,2.76854e-5,1.303,-1.557e-7,273.8777,1.64505e-5,5.20256,.048498,4.469e-9,19.895,.0830853001],saturno:[113.6634,2.3898e-5,2.4886,-1.081e-7,339.3939,2.97661e-5,9.55475,.055546,-9.499e-9,316.967,.0334442282]};
+const RAD=Math.PI/180;
+function kepler(M,e){let E=M+e*Math.sin(M)*(1+e*Math.cos(M));for(let i=0;i<6;i++){E=E-(E-e*Math.sin(E)-M)/(1-e*Math.cos(E))}return E}
+function posOrb(p,d){
+  const N=(p[0]+p[1]*d)*RAD,i=(p[2]+p[3]*d)*RAD,w=(p[4]+p[5]*d)*RAD,a=p[6],e=p[7]+p[8]*d,M=((p[9]+p[10]*d)%360)*RAD;
+  const E=kepler(M,e),xv=a*(Math.cos(E)-e),yv=a*Math.sqrt(1-e*e)*Math.sin(E),v=Math.atan2(yv,xv),r=Math.hypot(xv,yv);
+  return[r*(Math.cos(N)*Math.cos(v+w)-Math.sin(N)*Math.sin(v+w)*Math.cos(i)),r*(Math.sin(N)*Math.cos(v+w)+Math.cos(N)*Math.sin(v+w)*Math.cos(i)),r*Math.sin(v+w)*Math.sin(i)];
+}
+function eclEq(x,y,z,d){const ob=(23.4393-3.563e-7*d)*RAD;const ye=y*Math.cos(ob)-z*Math.sin(ob),ze=y*Math.sin(ob)+z*Math.cos(ob);return{ra:Math.atan2(ye,x),dec:Math.atan2(ze,Math.hypot(x,ye))}}
+function raDecAltAz(ra,dec,lat,lst){
+  const H=lst-ra,sa=Math.sin(dec)*Math.sin(lat)+Math.cos(dec)*Math.cos(lat)*Math.cos(H),alt=Math.asin(sa);
+  const az=Math.atan2(-Math.cos(dec)*Math.sin(H),Math.sin(dec)*Math.cos(lat)-Math.cos(dec)*Math.cos(H)*Math.sin(lat));
+  return{alt:alt/RAD,az:((az/RAD)%360+360)%360};
+}
+function cieloCalcola(date,lat,lon){
+  const jd=date.getTime()/864e5+2440587.5,d=jd-2451543.5,D=jd-2451545;
+  const gmst=((280.46061837+360.98564736629*D)%360+360)%360,lst=((gmst+lon)%360)*RAD,la=lat*RAD,out=[];
+  // sole
+  const ws=282.9404+4.70935e-5*d,es=.016709-1.151e-9*d,Ms=((356.047+.9856002585*d)%360)*RAD,Es=kepler(Ms,es);
+  const xs0=Math.cos(Es)-es,ys0=Math.sqrt(1-es*es)*Math.sin(Es),vs=Math.atan2(ys0,xs0),rs=Math.hypot(xs0,ys0),ls=vs+ws*RAD;
+  const xs=rs*Math.cos(ls),ys=rs*Math.sin(ls);
+  let q=eclEq(xs,ys,0,d),aa=raDecAltAz(q.ra,q.dec,la,lst);out.push({n:'Sole',t:'sole',alt:aa.alt,az:aa.az});
+  const sun={alt:aa.alt,lon:ls};
+  // luna
+  const N=(125.1228-.0529538083*d)*RAD,im=5.1454*RAD,wm=(318.0634+.1643573223*d)*RAD,em=.0549,Mm=((115.3654+13.0649929509*d)%360)*RAD,Em=kepler(Mm,em);
+  const xv=60.2666*(Math.cos(Em)-em),yv=60.2666*Math.sqrt(1-em*em)*Math.sin(Em),vm=Math.atan2(yv,xv),rm=Math.hypot(xv,yv);
+  const xm=rm*(Math.cos(N)*Math.cos(vm+wm)-Math.sin(N)*Math.sin(vm+wm)*Math.cos(im)),ym=rm*(Math.sin(N)*Math.cos(vm+wm)+Math.cos(N)*Math.sin(vm+wm)*Math.cos(im)),zm=rm*Math.sin(vm+wm)*Math.sin(im);
+  q=eclEq(xm,ym,zm,d);aa=raDecAltAz(q.ra,q.dec,la,lst);
+  const lm=Math.atan2(ym,xm),el=lm-ls,ill=(1-Math.cos(el))/2;
+  out.push({n:'Luna',t:'luna',alt:aa.alt,az:aa.az,ill,cresc:Math.sin(el)>0});
+  for(const k in EL){
+    const h=posOrb(EL[k],d),q2=eclEq(h[0]+xs,h[1]+ys,h[2],d),a2=raDecAltAz(q2.ra,q2.dec,la,lst);
+    out.push({n:k[0].toUpperCase()+k.slice(1),t:'pianeta',alt:a2.alt,az:a2.az});
+  }
+  STELLE.forEach(st=>{const a3=raDecAltAz(st[1]*15*RAD,st[2]*RAD,la,lst);out.push({n:st[0],t:'stella',alt:a3.alt,az:a3.az})});
+  return{corpi:out,sole:sun.alt};
+}
+function issAltAz(lat,lon,sl,so,altKm){
+  const p1=lat*RAD,p2=sl*RAD,dl=(so-lon)*RAD,Re=6371,r=Re+altKm;
+  const c=Math.acos(Math.min(1,Math.max(-1,Math.sin(p1)*Math.sin(p2)+Math.cos(p1)*Math.cos(p2)*Math.cos(dl))));
+  const el=Math.atan2(Math.cos(c)-Re/r,Math.sin(c))/RAD;
+  const az=Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/RAD;
+  return{alt:el,az:((az%360)+360)%360,km:Math.round(Re*c)};
+}
+let issD=null,issT=0,cieloAnim=0,cieloCv=null;
+async function issAggiorna(){
+  if(Date.now()-issT<9000)return;issT=Date.now();
+  try{const r=await fetch('https://api.wheretheiss.at/v1/satellites/25544');const j=await r.json();if(j&&typeof j.latitude==='number')issD={lat:j.latitude,lon:j.longitude,alt:j.altitude,t:Date.now()}}catch(e){}
+}
+function cieloStato(){
+  const pos=posMeteo(),c=cieloCalcola(new Date(),pos.lat,pos.lon);
+  let iss=null;if(issD)iss=Object.assign({n:'ISS',t:'iss',sl:issD.lat,so:issD.lon},issAltAz(pos.lat,pos.lon,issD.lat,issD.lon,issD.alt));
+  return{c,iss,pos};
+}
+function cieloDisegna(){
+  const cv=cieloCv;if(!cv||!cv.isConnected){cieloAnim=0;return}
+  const x=cv.getContext('2d'),W=cv.width,H=cv.height,cx=W/2,cy=H/2,R=Math.min(W,H)/2-26;
+  const {c,iss,pos}=cieloStato();x.clearRect(0,0,W,H);
+  const col=COL||'#4fd8ff';x.strokeStyle=rgba(col,.35);x.fillStyle=rgba(col,.8);x.lineWidth=1;
+  const notte=c.sole<-6;
+  const g=x.createRadialGradient(cx,cy,R*.1,cx,cy,R);g.addColorStop(0,rgba(col,notte?.02:.08));g.addColorStop(1,rgba(col,notte?.10:.2));x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,6.283);x.fill();
+  [R,R*2/3,R/3].forEach((r,i)=>{x.strokeStyle=rgba(col,i?.18:.5);x.beginPath();x.arc(cx,cy,r,0,6.283);x.stroke()});
+  x.beginPath();x.moveTo(cx-R,cy);x.lineTo(cx+R,cy);x.moveTo(cx,cy-R);x.lineTo(cx,cy+R);x.strokeStyle=rgba(col,.15);x.stroke();
+  x.fillStyle=rgba(col,.9);x.font='12px monospace';x.textAlign='center';x.textBaseline='middle';
+  x.fillText('N',cx,cy-R-12);x.fillText('S',cx,cy+R+12);x.fillText('E',cx-R-12,cy);x.fillText('O',cx+R+12,cy);
+  const P=b=>{const r=R*(90-b.alt)/90,a=b.az*RAD;return[cx-r*Math.sin(a),cy-r*Math.cos(a)]};
+  const t=Date.now()/1000;
+  const vis=c.corpi.filter(b=>b.alt>0);
+  vis.forEach(b=>{
+    const [px,py]=P(b);x.fillStyle='#fff';
+    if(b.t==='stella'){x.globalAlpha=notte?.9:.25;x.beginPath();x.arc(px,py,2.2,0,6.283);x.fill();x.globalAlpha=notte?.75:.2;x.font='10px monospace';x.fillStyle=rgba(col,1);x.fillText(b.n,px,py-9);x.globalAlpha=1}
+    else if(b.t==='sole'){x.fillStyle='#ffd24a';x.shadowColor='#ffd24a';x.shadowBlur=18;x.beginPath();x.arc(px,py,8,0,6.283);x.fill();x.shadowBlur=0;x.font='11px monospace';x.fillText('SOLE',px,py-15)}
+    else if(b.t==='luna'){x.fillStyle='#e8eef5';x.beginPath();x.arc(px,py,8,0,6.283);x.fill();x.save();x.beginPath();x.arc(px,py,8,0,6.283);x.clip();x.fillStyle='#0a1218';x.beginPath();x.arc(px+(b.cresc?-1:1)*b.ill*17,py,8,0,6.283);x.fill();x.restore();x.fillStyle=rgba(col,1);x.font='11px monospace';x.fillText('LUNA',px,py-15)}
+    else{x.fillStyle='#ffb35c';x.shadowColor='#ffb35c';x.shadowBlur=8;x.beginPath();x.arc(px,py,4,0,6.283);x.fill();x.shadowBlur=0;x.fillStyle=rgba(col,1);x.font='11px monospace';x.fillText(b.n.toUpperCase(),px,py-12)}
+  });
+  if(iss&&iss.alt>0){
+    const [px,py]=P(iss),p=.5+.5*Math.sin(t*4);x.strokeStyle='#7dff9e';x.lineWidth=1.5;x.beginPath();x.arc(px,py,7+p*5,0,6.283);x.stroke();x.fillStyle='#7dff9e';x.beginPath();x.arc(px,py,3,0,6.283);x.fill();x.font='11px monospace';x.fillText('ISS',px,py-18);
+  }
+  x.textAlign='left';x.fillStyle=rgba(col,.8);x.font='11px monospace';
+  x.fillText(notte?'NOTTE':(c.sole>0?'GIORNO':'CREPUSCOLO'),8,14);x.textAlign='right';x.fillText(pos.nome||'',W-8,14);
+  cieloAnim=requestAnimationFrame(cieloDisegna);
+}
+function cieloFinestra(b){
+  const cv=document.createElement('canvas');cv.width=520;cv.height=520;cv.style.cssText='width:100%;max-width:520px;display:block;margin:0 auto';b.appendChild(cv);
+  cieloCv=cv;cieloTesto(b);issAggiorna();cancelAnimationFrame(cieloAnim);cieloDisegna();
+  const iv=setInterval(()=>{if(!cv.isConnected){clearInterval(iv);return}issAggiorna()},10000);
+}
+function cieloFrase(){
+  const {c,iss}=cieloStato(),n=[];
+  const notte=c.sole<-6,luna=c.corpi.find(b=>b.t==='luna');
+  const fasi=ill=>ill<.05?'nuova':ill<.4?'sottile':ill<.6?'a metà':ill<.95?'quasi piena':'piena';
+  const pian=c.corpi.filter(b=>b.t==='pianeta'&&b.alt>8);
+  const st=c.corpi.filter(b=>b.t==='stella'&&b.alt>15).slice(0,4).map(b=>b.n);
+  if(notte){n.push(pian.length?'Pianeti visibili ora: '+pian.map(b=>b.n+' ('+Math.round(b.alt)+' gradi sull\'orizzonte)').join(', ')+'.':'Nessun pianeta ben visibile in questo momento.')}
+  else n.push('È ancora chiaro: i pianeti sono quasi tutti invisibili a occhio nudo.');
+  if(luna)n.push('La Luna è '+fasi(luna.ill)+(luna.alt>0?', alta '+Math.round(luna.alt)+' gradi.':', sotto l\'orizzonte.'));
+  if(notte&&st.length)n.push('Tra le stelle luminose: '+st.join(', ')+'.');
+  if(iss)n.push(iss.alt>0?'La stazione spaziale è sopra l\'orizzonte, alta '+Math.round(iss.alt)+' gradi: guardi verso '+['nord','nord-est','est','sud-est','sud','sud-ovest','ovest','nord-ovest'][Math.round(iss.az/45)%8]+'.':'La stazione spaziale è a circa '+iss.km+' chilometri da qui, ma sotto l\'orizzonte.');
+  return n.join(' ');
+}
+function cieloTesto(b){const d=document.createElement('div');d.className='l';d.style.cssText='margin-top:8px;font-size:12px;opacity:.85;line-height:1.5';d.textContent=cieloFrase();b.appendChild(d)}
+async function cieloVoce(){await issAggiorna();await diciPN(cieloFrase()+' I dati sono calcolati sul posto, signore.')}
+
+/* ---------- WORKSHOP (progetti con avanzamento) ---------- */
+const RE_WORK=/(workshop|laboratorio)/i;
+const RE_WORK_ADD=/(aggiungi|segna|metti|inserisci)\s+(?:al|nel|sul|in)\s+workshop\s+(.+)/i;
+const RE_WORK_DONE=/workshop.*\b(completa|completato|spunta|fatto|finito)\s+(.+)|\b(completa|spunta|segna come fatto)\s+(.+?)\s+(?:nel|sul|al)\s+workshop/i;
+function workLeggi(){try{const a=JSON.parse(get('j_work')||'null');if(a)return a}catch(e){}return [{n:'Jarvis',t:[{x:'Anello e mappa della casa',d:1},{x:'Protocollo uscita e avvisi',d:1},{x:'Traduttore e ricerca',d:1},{x:'Provare tutto sul tablet a parete',d:0},{x:'Comandi Rapidi per allarme',d:0}]},{n:'KITT',t:[]},{n:'70s Empire',t:[]}]}
+function workSalva(a){put('j_work',JSON.stringify(a))}
+function workFinestra(b){
+  const a=workLeggi();
+  a.forEach((p,pi)=>{
+    const tot=p.t.length,fatti=p.t.filter(x=>x.d).length,pc=tot?Math.round(fatti/tot*100):0;
+    const h=document.createElement('div');h.className='l';h.style.cssText='margin-top:'+(pi?'14':'0')+'px;display:flex;justify-content:space-between;font-size:14px;letter-spacing:.08em';
+    const n=document.createElement('span');n.textContent=p.n.toUpperCase();const v=document.createElement('span');v.textContent=tot?pc+'%':'—';v.style.color=pc===100?'var(--ok)':'var(--c)';h.appendChild(n);h.appendChild(v);b.appendChild(h);
+    const bar=document.createElement('div');bar.style.cssText='height:6px;border-radius:3px;background:rgba(120,220,255,.12);margin:5px 0 4px;overflow:hidden';const f=document.createElement('div');f.style.cssText='height:100%;width:'+pc+'%;background:linear-gradient(90deg,var(--c),var(--ok));transition:width .6s';bar.appendChild(f);b.appendChild(bar);
+    if(!tot){const e=document.createElement('div');e.className='l';e.style.cssText='opacity:.5;font-size:12px';e.textContent='Nessun compito. Dica: «aggiungi al workshop '+p.n+' …»';b.appendChild(e)}
+    p.t.forEach((t,ti)=>{const r=document.createElement('div');r.className='l';r.style.cssText='padding:5px 0;cursor:pointer;font-size:13px;'+(t.d?'opacity:.5;text-decoration:line-through':'');r.textContent=(t.d?'◉ ':'○ ')+t.x;r.onclick=()=>{const q=workLeggi();q[pi].t[ti].d=q[pi].t[ti].d?0:1;workSalva(q);riempiFinestra('workshop')};b.appendChild(r)});
+  });
+}
+function workVoce(){
+  const a=workLeggi().filter(p=>p.t.length),prossimi=[];
+  const t=a.length?'Nel workshop: '+a.map(p=>p.n+' al '+Math.round(p.t.filter(x=>x.d).length/p.t.length*100)+' per cento').join(', ')+'.':'Il workshop è vuoto, signore.';
+  a.forEach(p=>{const x=p.t.find(y=>!y.d);if(x)prossimi.push(p.n+': '+x.x)});
+  diciPN(t+(prossimi.length?' Prossimi passi: '+prossimi.join('; ')+'.':''));
+}
+function workAggiungi(q){
+  const m=RE_WORK_ADD.exec(q);if(!m)return;let rest=m[2].trim();const a=workLeggi();let pr=null;
+  for(const p of a){const re=new RegExp('^(?:il progetto\\s+|progetto\\s+)?'+p.n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b[\\s:,.-]*','i');if(re.test(rest)){pr=p;rest=rest.replace(re,'');break}}
+  if(!pr){const mm=/^(?:progetto\s+)?([^:]{2,24}):\s*(.+)$/.exec(rest);if(mm){pr={n:mm[1].trim(),t:[]};a.push(pr);rest=mm[2]}else{pr=a.find(p=>p.n==='Varie');if(!pr){pr={n:'Varie',t:[]};a.push(pr)}}}
+  rest=rest.replace(/^(il compito|compito|di|:)\s*/i,'').trim();if(!rest){diciPN('Che compito devo aggiungere, signore?');return}
+  pr.t.push({x:rest.charAt(0).toUpperCase()+rest.slice(1),d:0});workSalva(a);if(wins.workshop)riempiFinestra('workshop');
+  diciPN('Aggiunto al progetto '+pr.n+': '+rest+'.');
+}
+function workCompleta(q){
+  const m=RE_WORK_DONE.exec(q);const frase=((m&&(m[2]||m[4]))||'').toLowerCase().trim();const a=workLeggi();
+  let trov=null;a.forEach(p=>p.t.forEach(t=>{if(!trov&&!t.d&&frase&&(t.x.toLowerCase().indexOf(frase)>=0||frase.indexOf(t.x.toLowerCase().slice(0,12))>=0))trov=[p,t]}));
+  if(!trov){diciPN('Non trovo quel compito nel workshop, signore.');return}
+  trov[1].d=1;workSalva(a);if(wins.workshop)riempiFinestra('workshop');
+  const p=trov[0],pc=Math.round(p.t.filter(x=>x.d).length/p.t.length*100);diciPN('Fatto, signore: «'+trov[1].x+'». '+p.n+' è al '+pc+' per cento.');
+}
+
+/* ---------- COUNTDOWN MISSIONE ---------- */
+const RE_COUNT=/(?:countdown|conto alla rovescia|quanto manca)\s+(?:per|a|ad|al|alla|allo|all['’])?\s*(.+)/i;
+const RE_COUNT_DEL=/(elimina|cancella|togli)\s+(il\s+)?(countdown|conto alla rovescia)/i;
+const MESI_I=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+function pasqua(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),gg=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,gg)}
+function prossima(m,g,ora){const n=new Date();let y=n.getFullYear();let d=new Date(y,m,g,ora||0,0);if(d<n)d=new Date(y+1,m,g,ora||0,0);return d}
+function parseData(t){
+  t=t.toLowerCase();const n=new Date();let m;
+  const hm=/(?:alle|ore)\s+(\d{1,2})(?:[:.](\d{2}))?/.exec(t),hh=hm?+hm[1]:0,mm=hm&&hm[2]?+hm[2]:0;
+  const ff=d=>{d.setHours(hh,mm,0,0);return d};
+  if(m=/tra\s+(\d+)\s+(giorn[io]|settiman[ae]|mesi|mese|ore)/.exec(t)){const k=+m[1],d=new Date();if(/giorn/.test(m[2]))d.setDate(d.getDate()+k);else if(/settim/.test(m[2]))d.setDate(d.getDate()+7*k);else if(/mes/.test(m[2]))d.setMonth(d.getMonth()+k);else d.setHours(d.getHours()+k);return d}
+  if(m=/(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?/.exec(t)){let y=m[3]?+m[3]:null;if(y&&y<100)y+=2000;const d=y?new Date(y,+m[2]-1,+m[1]):prossima(+m[2]-1,+m[1]);return ff(d)}
+  if(m=new RegExp('(\\d{1,2})\\s*(?:°)?\\s*(?:di\\s+)?('+MESI_I.join('|')+')(?:\\s+(\\d{4}))?').exec(t)){const mo=MESI_I.indexOf(m[2]);const d=m[3]?new Date(+m[3],mo,+m[1]):prossima(mo,+m[1]);return ff(d)}
+  if(/natale/.test(t))return ff(prossima(11,25));
+  if(/capodanno|fine anno/.test(t)){let d=new Date(n.getFullYear()+1,0,1);return ff(d)}
+  if(/ferragosto/.test(t))return ff(prossima(7,15));
+  if(/befana|epifania/.test(t))return ff(prossima(0,6));
+  if(/pasqua/.test(t)){let d=pasqua(n.getFullYear());if(d<n)d=pasqua(n.getFullYear()+1);return ff(d)}
+  if(/domani/.test(t)){const d=new Date();d.setDate(d.getDate()+1);return ff(d)}
+  return null;
+}
+function countLeggi(){try{const a=JSON.parse(get('j_count')||'[]');return a.filter(x=>x.ts>Date.now()-864e5)}catch(e){return []}}
+function countSalva(a){put('j_count',JSON.stringify(a.sort((x,y)=>x.ts-y.ts).slice(0,8)))}
+function countBattuta(g){
+  return g>60?'C\'è tutto il tempo, signore. Il che, per lei, di solito significa che ci penserà all\'ultimo.':g>30?'Un mese e qualcosa: l\'orizzonte è ancora lontano.':g>14?'Due settimane: la fase "ci penso dopo" sta per finire.':g>7?'Meno di due settimane. Direi che è il momento di passare ai fatti.':g>2?'Pochi giorni: sono in assetto di decollo.':g>=1?'Ci siamo quasi, signore. Quasi.':g>=0?'Oggi è il giorno. Tutti i sistemi sono pronti.':'Evento concluso.';
+}
+async function countDa(q){
+  if(RE_COUNT_DEL.test(q)){countSalva([]);await diciPN('Countdown cancellati, signore.');return}
+  const m=RE_COUNT.exec(q);if(!m)return;
+  let testo=m[1].trim();const d=parseData(testo);
+  if(!d){await diciPN('Per quando, signore? Dica per esempio: countdown per le vacanze il 12 agosto.');return}
+  let titolo=testo.replace(/\b(il|entro il)?\s*\d{1,2}[\/.\-]\d{1,2}([\/.\-]\d{2,4})?/i,'').replace(new RegExp('\\b(il\\s+)?\\d{1,2}\\s*(°)?\\s*(di\\s+)?('+MESI_I.join('|')+')(\\s+\\d{4})?','i'),'').replace(/\btra\s+\d+\s+\w+/i,'').replace(/\b(alle|ore)\s+\d{1,2}([:.]\d{2})?/i,'').replace(/\s+/g,' ').replace(/[,.;:]+$/,'').trim();
+  if(!titolo||/^(il|la|lo|per|a)$/.test(titolo))titolo=/natale/i.test(testo)?'Natale':/capodanno/i.test(testo)?'Capodanno':/pasqua/i.test(testo)?'Pasqua':/ferragosto/i.test(testo)?'Ferragosto':'Evento';
+  titolo=titolo.charAt(0).toUpperCase()+titolo.slice(1);
+  const a=countLeggi().filter(x=>x.t.toLowerCase()!==titolo.toLowerCase());a.push({t:titolo,ts:d.getTime()});countSalva(a);
+  apri('countdown');riempiFinestra('countdown');
+  const g=Math.floor((d-Date.now())/864e5);
+  await diciPN((g>=1?'Mancano '+g+' giorni a «'+titolo+'». ':'«'+titolo+'» è tra poche ore. ')+countBattuta(g));
+}
+function countFinestra(b){
+  const a=countLeggi();
+  if(!a.length){b.innerHTML='<div class="l">Nessun countdown. Dica: «countdown per Natale» oppure «countdown per le vacanze il 12 agosto».</div>';return}
+  const mk=(x,grande)=>{
+    const w=document.createElement('div');w.className='l';w.style.cssText='text-align:center;margin-bottom:'+(grande?'16':'8')+'px;padding:'+(grande?'4':'8')+'px 0';
+    const t=document.createElement('div');t.style.cssText='font-size:'+(grande?'13':'12')+'px;letter-spacing:.2em;opacity:.7;margin-bottom:6px';t.textContent=x.t.toUpperCase();
+    const n=document.createElement('div');n.dataset.ts=x.ts;n.dataset.g=grande?'1':'';n.style.cssText='font-size:'+(grande?'40':'20')+'px;font-weight:300;letter-spacing:.06em;font-variant-numeric:tabular-nums;text-shadow:0 0 18px var(--c)';
+    w.appendChild(t);w.appendChild(n);
+    if(grande){const q=document.createElement('div');q.dataset.q='1';q.style.cssText='margin-top:8px;font-size:12px;opacity:.7;font-style:italic';w.appendChild(q)}
+    const del=document.createElement('div');del.textContent='✕';del.style.cssText='font-size:10px;opacity:.35;cursor:pointer;margin-top:4px';del.onclick=()=>{countSalva(countLeggi().filter(y=>y.ts!==x.ts||y.t!==x.t));riempiFinestra('countdown')};w.appendChild(del);
+    b.appendChild(w)};
+  a.forEach((x,i)=>mk(x,i===0));
+  const tick=()=>{
+    if(!wins.countdown||!b.isConnected){clearInterval(iv);return}
+    b.querySelectorAll('[data-ts]').forEach(n=>{
+      let ms=+n.dataset.ts-Date.now();if(ms<0)ms=0;const g=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),mi=Math.floor(ms%36e5/6e4),se=Math.floor(ms%6e4/1e3),z=v=>String(v).padStart(2,'0');
+      n.textContent=n.dataset.g?g+' g  '+z(h)+' : '+z(mi)+' : '+z(se):g+' g '+z(h)+':'+z(mi);
+      if(n.dataset.g){const q=b.querySelector('[data-q]');if(q&&!q.textContent)q.textContent='«'+countBattuta(g).replace(/^["«]|["»]$/g,'')+'»'}
+    });
+  };
+  const iv=setInterval(tick,1000);tick();
+}
+
+/* ---------- RITRATTO DEL GIORNO + DIARIO DI BORDO ---------- */
+const RE_RITRATTO=/(ritratto del giorno|scheda missione|com['’]è andata (oggi|la giornata)|riassunto della giornata|chiudi la giornata)/i;
+const RE_DIARIO_LEGGI=/(leggi|rileggi|dimmi|ascolta|riascolta)\s+(?:a voce\s+)?(?:il\s+)?diario(?:\s+di\s+(ieri|oggi|l['’]altro\s?ieri))?/i;
+const RE_DIARIO_SCRIVI=/(scrivi|aggiorna|registra|compila)\s+(?:il\s+)?diario/i;
+function dataChiave(off){const d=new Date();d.setDate(d.getDate()+(off||0));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function datiGiorno(){
+  const ev=(agendaDati||eventiTel)?eventiAgenda().oggi:[];const m=meteoD&&meteoD.d?meteoD.d:null;
+  const A=anomLeggi();
+  return{eventi:ev.map(e=>(e.orario&&e.orario!=='tutto il giorno'?e.orario.slice(0,5)+' ':'')+e.titolo),
+    meteo:m?{min:Math.round(m.temperature_2m_min[0]),max:Math.round(m.temperature_2m_max[0]),pioggia:(m.precipitation_probability_max||[])[0]||0,cond:(meteoD.cur&&WMO[meteoD.cur.weather_code]||[''])[0]}:null,
+    casa:statoC?{porta:statoC.porta,stufa:statoC.stufa}:null,stufaUsuale:A.stufa.length>=5?Math.round(mediana(A.stufa)/60*10)/10:null,domande:storia.filter(x=>x.role==='user').length};
+}
+async function diarioScrivi(parlato){
+  const k=dataChiave(0),d=datiGiorno();
+  const fatti='Data: '+new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'. Eventi di oggi: '+(d.eventi.length?d.eventi.join('; '):'nessuno')+'. Meteo: '+(d.meteo?d.meteo.cond+', da '+d.meteo.min+' a '+d.meteo.max+' gradi, pioggia '+d.meteo.pioggia+'%':'n.d.')+'. Casa: '+(d.casa?'porta '+(d.casa.porta==='locked'?'chiusa':'aperta')+', stufa '+(d.casa.stufa==='on'?'accesa':'spenta'):'n.d.')+'. Richieste fatte a Jarvis oggi: '+d.domande+'.';
+  if(parlato){$('#cap').textContent='Scrivo il diario di bordo…';setState('thinking')}
+  let testo='';
+  try{
+    const j=await chiama({domanda:'Scrivi la voce di oggi del diario di bordo, in prima persona, come Jarvis che registra un video-log per il suo signore (stile Tony Stark): ironico ma affettuoso, 5-7 frasi, in italiano, senza elenchi né markdown. Usa SOLO questi fatti, senza inventare altro: '+fatti,storia:[]});
+    testo=pulisci(j.risposta||'').trim();
+  }catch(e){}
+  if(!testo)testo='Giornata registrata. '+(d.eventi.length?'Impegni: '+d.eventi.join(', ')+'. ':'Nessun impegno a calendario. ')+(d.meteo?'Meteo: '+d.meteo.cond+'.':'');
+  const voce={k,testo,t:Date.now(),dati:d};put('j_diario_'+k,JSON.stringify(voce));
+  try{chiama({azione:'diario',op:'scrivi',data:k,testo:testo}).catch(()=>{})}catch(e){}
+  if(parlato){$('#cap').textContent=testo;await diciPN('Diario aggiornato, signore. '+testo)}
+  return voce;
+}
+async function diarioLeggi(q){
+  const m=RE_DIARIO_LEGGI.exec(q),w=(m&&m[2]||'ieri').toLowerCase().replace('’',"'");
+  const off=/oggi/.test(w)?0:/altro/.test(w)?-2:-1,k=dataChiave(off);
+  let voce=null;try{voce=JSON.parse(get('j_diario_'+k)||'null')}catch(e){}
+  if(!voce){try{const j=await chiama({azione:'diario',op:'leggi',data:k});if(j&&j.testo)voce={k,testo:j.testo}}catch(e){}}
+  if(!voce&&off===0){voce=await diarioScrivi(false)}
+  if(!voce){await diciPN('Non ho una voce di diario per quel giorno, signore.');return}
+  ritDati={k,testo:voce.testo,dati:voce.dati||null};apri('ritratto');riempiFinestra('ritratto');
+  await diciPN((off===0?'Diario di oggi. ':off===-1?'Diario di ieri. ':'Diario di due giorni fa. ')+voce.testo);
+}
+let ritDati=null;
+async function ritrattoGenera(forza){
+  const k=dataChiave(0);let voce=null;try{voce=JSON.parse(get('j_diario_'+k)||'null')}catch(e){}
+  if(!voce||forza)voce=await diarioScrivi(false);
+  ritDati={k,testo:voce.testo,dati:voce.dati||datiGiorno()};riempiFinestra('ritratto');
+  if(!forza)diciPN(voce.testo);
+}
+function ritrattoFinestra(b){
+  const d=ritDati;if(!d){b.innerHTML='<div class="l">Genero il ritratto…</div>';return}
+  const dt=new Date(d.k+'T12:00:00');
+  const h=document.createElement('div');h.className='l';h.style.cssText='font-size:12px;letter-spacing:.2em;opacity:.7';h.textContent='SCHEDA MISSIONE · '+dt.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();b.appendChild(h);
+  const di=d.dati;
+  if(di){
+    const g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0';
+    const cella=(a,v)=>{const c=document.createElement('div');c.style.cssText='border:1px solid rgba(120,220,255,.25);border-radius:10px;padding:8px;text-align:center';c.innerHTML='<div style="font-size:10px;letter-spacing:.14em;opacity:.6"></div><div style="font-size:16px;margin-top:3px"></div>';c.children[0].textContent=a;c.children[1].textContent=v;g.appendChild(c)};
+    cella('IMPEGNI',String(di.eventi?di.eventi.length:0));cella('METEO',di.meteo?di.meteo.min+'° / '+di.meteo.max+'°':'—');cella('RICHIESTE',String(di.domande||0));b.appendChild(g);
+    if(di.eventi&&di.eventi.length){const e=document.createElement('div');e.className='l';e.style.cssText='font-size:12px;opacity:.8;margin-bottom:8px';e.textContent='▸ '+di.eventi.join('  ▸ ');b.appendChild(e)}
+  }
+  const t=document.createElement('div');t.className='l';t.style.cssText='white-space:pre-wrap;line-height:1.6;font-size:14px;border-left:2px solid var(--c);padding-left:10px';b.appendChild(t);
+  let i=0;const iv=setInterval(()=>{if(!t.isConnected){clearInterval(iv);return}i+=3;t.textContent=d.testo.slice(0,i);if(i>=d.testo.length)clearInterval(iv)},22);
+}
+setInterval(()=>{
+  try{
+    const n=new Date(),h=n.getHours()+n.getMinutes()/60;
+    if(h<21.5||h>=23.99||document.hidden||pnInCorso||!cfg.url||!cfg.code)return;
+    if(get('j_diario_'+dataChiave(0)))return;
+    diarioScrivi(false).then(()=>toast('DIARIO DI BORDO AGGIORNATO'));
+  }catch(e){}
+},5*60e3);
+
+/* ---------- HOLOGRAMMA DELL'OGGETTO (schema tecnico) ---------- */
+const RE_HOLO=/(hologramma|ologramma|radiografia|blueprint|schema tecnico|scansione tecnica|scomponi)\s*(di\s+|del\s+|dell['’]\s*|dello\s+|della\s+)?(questo|questa|quest['’]oggetto|oggetto|\w*)?/i;
+const HOLO_PROMPT='Osserva l\'oggetto principale nella foto. Rispondi SOLO con un oggetto JSON valido, senza testo extra né markdown: {"nome":"nome dell\'oggetto","descrizione":"una o due frasi in italiano, tono Jarvis, su cosa è e come funziona","componenti":[{"nome":"nome breve del componente o parte visibile","x":0.0,"y":0.0}]}. x e y sono la posizione del componente nell\'immagine, normalizzate tra 0 e 1 (0,0 = alto a sinistra). Da 4 a 8 componenti, solo parti realmente visibili.';
+function holoDisegna(cv,d){
+  const c=cv.getContext('2d'),W=cv.width,H=cv.height,im=c.getImageData(0,0,W,H),px=im.data,g=new Float32Array(W*H);
+  for(let i=0;i<g.length;i++)g[i]=px[i*4]*.3+px[i*4+1]*.59+px[i*4+2]*.11;
+  const out=c.createImageData(W,H),o=out.data;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+    const i=y*W+x,gx=-g[i-W-1]-2*g[i-1]-g[i+W-1]+g[i-W+1]+2*g[i+1]+g[i+W+1],gy=-g[i-W-1]-2*g[i-W]-g[i-W+1]+g[i+W-1]+2*g[i+W]+g[i+W+1];
+    const m=Math.min(255,Math.hypot(gx,gy)*.9),j=i*4,a=m>40?Math.min(255,(m-40)*2.2):0;
+    o[j]=8+a*.1;o[j+1]=24+a*.82;o[j+2]=40+a;o[j+3]=255;
+  }
+  c.putImageData(out,0,0);
+  c.strokeStyle='rgba(79,216,255,.10)';c.lineWidth=1;for(let x=0;x<W;x+=Math.round(W/16)){c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke()}for(let y=0;y<H;y+=Math.round(W/16)){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}
+  const fs=Math.max(13,Math.round(W/46));c.font=fs+'px monospace';c.textBaseline='middle';
+  (d.componenti||[]).slice(0,8).forEach((k,i)=>{
+    const x=Math.max(.03,Math.min(.97,+k.x||.5))*W,y=Math.max(.03,Math.min(.97,+k.y||.5))*H,sx=x<W/2,lx=sx?W*.04:W*.96,ly=H*(.1+.8*(i+.5)/Math.min(8,d.componenti.length));
+    c.strokeStyle='rgba(125,255,200,.9)';c.fillStyle='rgba(125,255,200,.95)';c.lineWidth=1.4;
+    c.beginPath();c.arc(x,y,6,0,6.283);c.stroke();c.beginPath();c.arc(x,y,2,0,6.283);c.fill();
+    c.beginPath();c.moveTo(x,y);c.lineTo(sx?lx+c.measureText(k.nome.toUpperCase()).width+8:lx-c.measureText(k.nome.toUpperCase()).width-8,ly);c.stroke();
+    c.textAlign=sx?'left':'right';c.fillStyle='#bff';c.fillText(k.nome.toUpperCase(),lx,ly-1);
+  });
+  c.textAlign='left';c.fillStyle='rgba(79,216,255,.9)';c.fillText('SCANSIONE · '+(d.nome||'OGGETTO').toUpperCase(),W*.04,H*.04);
+}
+
+/* ---------- SIMULAZIONE (motore generico: numeri calcolati da Gemini) ---------- */
+const RE_SIM=/^(jarvis[ ,]+)?(simula|simulami|fai una simulazione(?: di| su| per)?|fammi una simulazione(?: di| su| per)?|proiezione (?:di|su|per)|proietta)\s+(.+)$/i;
+let simDati=null,simTema='';
+async function simula(q){
+  const m=RE_SIM.exec(q.trim());if(!m)return;simTema=m[3].trim();
+  ambSpegni();fermaVoce();sbloccaAudio();setState('thinking');$('#cap').textContent='Calcolo lo scenario…';
+  let ctx='';try{const cd=datoCache('spese');if(cd&&cd.v)ctx=' Dati reali dell\'utente (usali solo se pertinenti): '+righe(cd.v).slice(0,8).join('; ')+'.'}catch(e){}
+  const pr='Simulazione richiesta: '+simTema+'.'+ctx+' Ragiona con formule e ipotesi esplicite, poi rispondi SOLO con un oggetto JSON valido, senza testo extra né markdown: {"titolo":"breve","grafico":"linea o barre","unita":"unità di misura dei valori, es € o kg o °C","asse":["etichetta 1","etichetta 2"],"scenari":[{"nome":"nome scenario","valori":[numeri, uno per etichetta]}],"risultati":[{"etichetta":"nome","valore":"valore con unità"}],"assunzioni":["ipotesi usata"],"conclusione":"una frase in italiano con il risultato principale e un avvertimento sull\'incertezza"}. Da 4 a 12 etichette, da 1 a 3 scenari, 3-4 risultati, numeri coerenti con le ipotesi. Se mancano dati fai ipotesi ragionevoli e dichiarale.';
+  try{
+    const j=await chiama({domanda:pr,storia:[]});const d=estraiJSON(j.risposta||'');
+    if(!d||!d.scenari||!d.asse){const r=pulisci(j.risposta||'Non sono riuscito a impostare la simulazione.');$('#cap').textContent=r;parla(r);return}
+    simDati=d;apri('sim');riempiFinestra('sim');
+    const t=(d.titolo?d.titolo+'. ':'')+(d.risultati||[]).slice(0,3).map(x=>x.etichetta+': '+x.valore).join('. ')+'. '+(d.conclusione||'');
+    $('#cap').textContent=d.conclusione||'';parla(t);
+  }catch(e){$('#cap').textContent='Non riesco a eseguire la simulazione.';setState('idle')}
+}
+function simFinestra(b){
+  const d=simDati;if(!d){b.innerHTML='<div class="l">Nessuna simulazione. Dica per esempio: «simula quanto risparmio in un anno mettendo da parte 200 euro al mese».</div>';return}
+  const h=document.createElement('div');h.className='l';h.style.cssText='font-size:15px;letter-spacing:.06em';h.textContent=d.titolo||simTema;b.appendChild(h);
+  const cv=document.createElement('canvas');cv.width=640;cv.height=300;cv.style.cssText='width:100%;display:block;margin:8px 0;border:1px solid rgba(120,220,255,.2);border-radius:10px;background:rgba(0,20,30,.4)';b.appendChild(cv);
+  const x=cv.getContext('2d'),W=640,H=300,L=56,Rr=14,T=16,B=40,ser=d.scenari.slice(0,3),n=d.asse.length,col=COL||'#4fd8ff',cols=[col,'#ffb35c','#7dff9e'];
+  const todos=[].concat(...ser.map(s=>s.valori.map(Number))).filter(v=>isFinite(v));let mn=Math.min(0,...todos),mx=Math.max(...todos);if(mx===mn)mx=mn+1;
+  const px=i=>L+(n>1?i/(n-1):.5)*(W-L-Rr),py=v=>T+(1-(v-mn)/(mx-mn))*(H-T-B);
+  const t0=performance.now();
+  const frame=now=>{
+    if(!cv.isConnected)return;
+    const p=Math.min(1,(now-t0)/1800),e=1-Math.pow(1-p,3);x.clearRect(0,0,W,H);
+    x.strokeStyle=rgba(col,.14);x.fillStyle=rgba(col,.7);x.font='11px monospace';x.textAlign='right';x.textBaseline='middle';x.lineWidth=1;
+    for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4,y=py(v);x.beginPath();x.moveTo(L,y);x.lineTo(W-Rr,y);x.stroke();x.fillText(Math.abs(v)>=1000?Math.round(v).toLocaleString('it-IT'):(Math.round(v*10)/10).toString(),L-6,y)}
+    x.textAlign='center';const pas=Math.ceil(n/8);d.asse.forEach((a,i)=>{if(i%pas===0)x.fillText(String(a).slice(0,9),px(i),H-B+16)});
+    x.textAlign='left';x.fillText(d.unita||'',4,10);
+    ser.forEach((s,k)=>{
+      const c=cols[k];x.strokeStyle=c;x.fillStyle=c;x.lineWidth=2.4;
+      if(/barre/i.test(d.grafico)){
+        const w=(W-L-Rr)/n*.7/ser.length;s.valori.forEach((v,i)=>{const x0=px(i)-w*ser.length/2+k*w,y0=py(Math.max(0,mn)),y1=y0+(py(v)-y0)*e;x.globalAlpha=.8;x.fillRect(x0,Math.min(y0,y1),w-2,Math.abs(y1-y0));x.globalAlpha=1})
+      }else{
+        const m=(n-1)*e;x.beginPath();s.valori.forEach((v,i)=>{if(i>m+1)return;let X=px(i),Y=py(v);if(i>m){const f=m-(i-1);X=px(i-1)+(px(i)-px(i-1))*f;Y=py(s.valori[i-1])+(py(v)-py(s.valori[i-1]))*f}if(i===0)x.moveTo(X,Y);else x.lineTo(X,Y)});x.stroke();
+        s.valori.forEach((v,i)=>{if(i<=m){x.beginPath();x.arc(px(i),py(v),3,0,6.283);x.fill()}});
+      }
+    });
+    x.strokeStyle=rgba(col,.55);x.lineWidth=1;const sx=L+(W-L-Rr)*e;if(p<1){x.beginPath();x.moveTo(sx,T);x.lineTo(sx,H-B);x.stroke()}
+    if(ser.length>1){x.textAlign='left';ser.forEach((s,k)=>{x.fillStyle=cols[k];x.fillText('■ '+s.nome,L+k*150,H-8)})}
+    if(p<1)requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  const r=document.createElement('div');r.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:6px 0';
+  (d.risultati||[]).slice(0,4).forEach(k=>{const c=document.createElement('div');c.style.cssText='border:1px solid rgba(120,220,255,.25);border-radius:10px;padding:8px;text-align:center';c.innerHTML='<div style="font-size:10px;letter-spacing:.12em;opacity:.6"></div><div style="font-size:17px;margin-top:3px;color:var(--ok)"></div>';c.children[0].textContent=String(k.etichetta||'').toUpperCase();c.children[1].textContent=k.valore;r.appendChild(c)});b.appendChild(r);
+  if((d.assunzioni||[]).length){const a=document.createElement('div');a.className='l';a.style.cssText='font-size:11px;opacity:.6;line-height:1.5';a.textContent='IPOTESI: '+d.assunzioni.join(' · ');b.appendChild(a)}
+  if(d.conclusione){const c=document.createElement('div');c.className='l';c.style.cssText='margin-top:8px;color:var(--ok)';c.textContent=d.conclusione;b.appendChild(c)}
+}
+
+/* ---------- GLOBO OLOGRAFICO DELLE NOTIZIE ---------- */
+const RE_GLOBO=/(globo (olografico|delle notizie|terrestre)|notizie dal mondo sul globo|mostrami il mondo|il mondo (oggi|in tempo reale)|mappa delle notizie)/i;
+const TERRA=[
+[[-168,66],[-162,70],[-156,71],[-141,70],[-128,70],[-115,68],[-95,72],[-85,69],[-82,66],[-94,60],[-93,57],[-85,55],[-80,52],[-78,57],[-77,62],[-70,60],[-65,60],[-61,56],[-56,52],[-60,47],[-66,45],[-70,42],[-74,40],[-76,35],[-81,31],[-80,26],[-82,26],[-84,30],[-90,29],[-97,27],[-97,22],[-95,18],[-91,18],[-88,21],[-87,16],[-84,15],[-83,10],[-79,9],[-83,8],[-86,12],[-92,14],[-97,16],[-105,20],[-110,24],[-113,31],[-117,32],[-121,35],[-124,40],[-124,47],[-128,51],[-134,58],[-140,60],[-148,60],[-153,58],[-158,56],[-165,54],[-160,58],[-166,61],[-165,64]],
+[[-73,78],[-60,82],[-30,83],[-20,80],[-20,70],[-30,68],[-42,60],[-50,62],[-55,70],[-65,76]],
+[[-77,8],[-72,12],[-62,10],[-52,5],[-50,0],[-44,-2],[-35,-5],[-39,-14],[-41,-22],[-48,-26],[-53,-34],[-58,-38],[-62,-40],[-65,-45],[-68,-50],[-69,-54],[-73,-52],[-75,-46],[-73,-37],[-71,-30],[-70,-18],[-76,-14],[-81,-5],[-80,0],[-78,3]],
+[[-9,37],[-9,43],[-2,43.5],[-1,46],[-4,48],[2,51],[5,53],[8,54],[10,57],[12,54],[19,54],[22,57],[24,59],[30,60],[33,66],[40,67],[44,68],[60,69],[70,73],[80,73],[100,77],[113,74],[130,71],[140,72],[160,70],[170,70],[180,68],[180,65],[178,63],[165,60],[163,56],[157,51],[156,57],[142,59],[137,54],[141,52],[140,48],[135,43],[130,42],[128,39],[126,35],[126,38],[121,40],[118,39],[122,37],[120,33],[122,30],[120,25],[114,22],[108,21],[106,18],[109,12],[105,9],[103,10],[100,13],[100,7],[103,2],[100,4],[98,9],[98,16],[94,17],[92,21],[88,22],[86,20],[80,15],[78,9],[74,15],[72,21],[68,23],[66,25],[58,25],[56,27],[52,28],[48,30],[50,26],[52,24],[56,24],[58,21],[53,17],[44,13],[43,16],[39,22],[35,28],[34,31],[36,36],[27,37],[26,40],[24,40],[22,37],[20,40],[19,42],[14,45],[12,45],[16,41],[18,40],[16,38],[15,40],[11,43],[8,44],[3,43],[0,39],[-2,37],[-5,36]],
+[[5,58],[5,62],[14,68],[20,70],[25,71],[30,70],[28,66],[25,65],[21,63],[17,61],[18,59],[16,56],[13,55],[11,58],[8,58]],
+[[-5,50],[1,51],[2,53],[-2,56],[-2,58],[-5,59],[-6,57],[-3,54],[-5,52]],[[-10,52],[-6,52],[-6,55],[-9,54]],[[-24,65],[-14,64],[-14,66],[-22,66]],
+[[-17,21],[-16,28],[-10,30],[-6,36],[10,37],[11,33],[20,31],[32,31],[35,28],[43,12],[51,12],[50,8],[41,-2],[40,-10],[40,-16],[35,-24],[32,-29],[28,-33],[20,-35],[18,-32],[12,-18],[13,-8],[9,-1],[9,4],[4,6],[-8,4],[-13,8],[-17,14]],
+[[44,-25],[47,-25],[50,-15],[49,-12],[44,-17]],
+[[114,-22],[122,-18],[130,-12],[137,-12],[136,-15],[142,-11],[146,-19],[153,-26],[150,-37],[141,-38],[135,-34],[130,-32],[115,-34],[113,-26]],
+[[130,31],[135,34],[140,36],[142,40],[140,41],[139,38],[136,36],[132,35]],[[140,42],[145,43],[142,45]],
+[[95,5],[104,-2],[106,-6],[101,-3]],[[109,1],[117,7],[119,1],[116,-4],[110,-3]],[[105,-6],[114,-7],[114,-8],[106,-7]],[[131,-1],[141,-3],[150,-10],[141,-9],[135,-4]],
+[[173,-35],[178,-38],[175,-41],[174,-39]],[[172,-41],[174,-42],[170,-46],[167,-46]],[[-85,22],[-74,20],[-77,22]]
+];
+let terraPti=null;
+function dentro(p,lon,lat){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>lat)!==(b[1]>lat)&&lon<(b[0]-a[0])*(lat-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function terraPunti(){
+  if(terraPti)return terraPti;terraPti=[];
+  for(let lat=-60;lat<=84;lat+=2.6){const st=2.6/Math.max(.25,Math.cos(lat*RAD));for(let lon=-180;lon<180;lon+=st){for(const p of TERRA){if(dentro(p,lon,lat)){terraPti.push([lat,lon]);break}}}}
+  return terraPti;
+}
+let globoN=null,globoSel=-1,globoLeggendo=false;
+const GLOBO=(()=>{
+  let lon0=15,lat0=.45,vel=.12,drag=null,pausa=0,cv=null,raf=0,boost=0;
+  function proietta(lat,lon,R,cx,cy){
+    const la=lat*RAD,dl=(lon-lon0)*RAD,x=Math.cos(la)*Math.sin(dl),y=Math.cos(lat0)*Math.sin(la)-Math.sin(lat0)*Math.cos(la)*Math.cos(dl),z=Math.sin(lat0)*Math.sin(la)+Math.cos(lat0)*Math.cos(la)*Math.cos(dl);
+    return[cx+x*R,cy-y*R,z];
+  }
+  function disegna(){
+    if(!cv||!cv.isConnected){raf=0;return}
+    const x=cv.getContext('2d'),W=cv.width,H=cv.height,cx=W/2,cy=H/2,R=Math.min(W,H)/2-14,col=COL||'#4fd8ff',t=performance.now()/1000;
+    if(!drag&&performance.now()>pausa)lon0+=vel*.35+boost;boost*=.94;if(Math.abs(boost)<.01)boost=0;
+    x.clearRect(0,0,W,H);
+    const g=x.createRadialGradient(cx,cy,R*.6,cx,cy,R*1.12);g.addColorStop(0,rgba(col,.04));g.addColorStop(.9,rgba(col,.16));g.addColorStop(1,rgba(col,0));x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*1.12,0,6.283);x.fill();
+    x.strokeStyle=rgba(col,.5);x.lineWidth=1.2;x.beginPath();x.arc(cx,cy,R,0,6.283);x.stroke();
+    // reticolo
+    x.lineWidth=.6;x.strokeStyle=rgba(col,.16);
+    for(let lat=-60;lat<=60;lat+=30){x.beginPath();let pr=false;for(let lo=-180;lo<=180;lo+=6){const p=proietta(lat,lo,R,cx,cy);if(p[2]>0){if(pr)x.lineTo(p[0],p[1]);else x.moveTo(p[0],p[1]);pr=true}else pr=false}x.stroke()}
+    for(let lo=-180;lo<180;lo+=30){x.beginPath();let pr=false;for(let lat=-90;lat<=90;lat+=6){const p=proietta(lat,lo,R,cx,cy);if(p[2]>0){if(pr)x.lineTo(p[0],p[1]);else x.moveTo(p[0],p[1]);pr=true}else pr=false}x.stroke()}
+    // terre
+    terraPunti().forEach(q=>{const p=proietta(q[0],q[1],R,cx,cy);if(p[2]>0){x.fillStyle=rgba(col,.25+.6*p[2]);x.fillRect(p[0]-1,p[1]-1,2,2)}});
+    // scansione
+    const sy=cy-R+((t*.35)%1)*2*R;x.strokeStyle=rgba(col,.25);x.lineWidth=1;x.beginPath();const hw=Math.sqrt(Math.max(0,R*R-(sy-cy)*(sy-cy)));x.moveTo(cx-hw,sy);x.lineTo(cx+hw,sy);x.stroke();
+    // pin
+    (globoN||[]).forEach((n,i)=>{
+      const p=proietta(n.lat,n.lon,R,cx,cy);n._p=p;if(p[2]<=0)return;
+      const sel=i===globoSel,pu=.5+.5*Math.sin(t*3+i);
+      x.strokeStyle=sel?'#ffd24a':'#ff8a3d';x.fillStyle=sel?'#ffd24a':'#ff8a3d';x.shadowColor=x.fillStyle;x.shadowBlur=10;
+      x.beginPath();x.arc(p[0],p[1],3.5,0,6.283);x.fill();x.lineWidth=1.4;x.globalAlpha=1-pu;x.beginPath();x.arc(p[0],p[1],5+pu*(sel?16:11),0,6.283);x.stroke();x.globalAlpha=1;x.shadowBlur=0;
+      x.fillStyle='#fff';x.font='bold 10px monospace';x.textAlign='center';x.fillText(String(i+1),p[0],p[1]-11);
+    });
+    raf=requestAnimationFrame(disegna);
+  }
+  function avvia(c){
+    cv=c;cancelAnimationFrame(raf);raf=requestAnimationFrame(disegna);
+    const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+    cv.onpointerdown=e=>{drag={p:pos(e),l:lon0,m:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}};
+    cv.onpointermove=e=>{if(!drag)return;const p=pos(e),dx=p[0]-drag.p[0];if(Math.abs(dx)>4)drag.m=true;if(drag.m){lon0=drag.l-dx*.3;lat0=Math.max(-.9,Math.min(.9,lat0+(p[1]-drag.p[1])*0*.001))}};
+    cv.onpointerup=e=>{
+      const d=drag;drag=null;pausa=performance.now()+5000;if(!d||d.m)return;
+      const p=pos(e);let best=-1,bd=24;(globoN||[]).forEach((n,i)=>{if(n._p&&n._p[2]>0){const dd=Math.hypot(n._p[0]-p[0],n._p[1]-p[1]);if(dd<bd){bd=dd;best=i}}});
+      if(best>=0)seleziona(best,true);
+    };
+  }
+  function vaA(lat,lon){const d=((lon-lon0+540)%360)-180;boost=0;pausa=performance.now()+9000;const passi=30;let k=0;const iv=setInterval(()=>{lon0+=d/passi;if(++k>=passi)clearInterval(iv)},16)}
+  return{avvia,vaA,spin(d){boost=-d*9;pausa=performance.now()+6000}};
+})();
+function seleziona(i,leggi){
+  globoSel=i;const n=globoN[i];if(!n)return;GLOBO.vaA(n.lat,n.lon);
+  const box=document.getElementById('globoInfo');if(box){box.innerHTML='';const h=document.createElement('div');h.style.cssText='font-size:14px;letter-spacing:.04em;margin-bottom:4px';h.textContent=(i+1)+'. '+n.titolo;const l=document.createElement('div');l.style.cssText='font-size:11px;opacity:.6;margin-bottom:6px';l.textContent=n.luogo||'';const t=document.createElement('div');t.style.cssText='font-size:13px;line-height:1.55;opacity:.9';t.textContent=n.testo;box.appendChild(h);box.appendChild(l);box.appendChild(t)}
+  document.querySelectorAll('#globoLista [data-i]').forEach(e=>e.style.opacity=+e.dataset.i===i?'1':'.55');
+  if(leggi){fermaVoce();const tx=n.titolo+'. '+(n.luogo?n.luogo+'. ':'')+n.testo;$('#cap').textContent=tx;setState('speaking');parla(tx)}
+}
+async function globoCarica(forza){
+  if(!forza){try{const c=JSON.parse(get('j_globo')||'null');if(c&&Date.now()-c.t<30*60e3&&c.n&&c.n.length){globoN=c.n;if(wins.globo)riempiFinestra('globo');return}}catch(e){}}
+  globoN=null;if(wins.globo)riempiFinestra('globo');
+  const pr='Cerca le notizie più importanti di oggi nel mondo (e almeno una importante dall\'Italia). Rispondi SOLO con un array JSON valido, senza testo extra né markdown, di 8 oggetti nella forma {"titolo":"titolo breve","luogo":"città, paese","lat":0.0,"lon":0.0,"testo":"due frasi chiare in italiano con i fatti"}. lat e lon sono le coordinate decimali del luogo dell\'evento (sud e ovest negativi). Usa notizie di luoghi diversi.';
+  try{
+    const j=await chiama({domanda:pr,storia:[]});const t=j.risposta||'';const a=t.indexOf('['),b=t.lastIndexOf(']');
+    const arr=a>=0&&b>a?JSON.parse(t.slice(a,b+1)):null;
+    if(!arr||!arr.length)throw 0;
+    globoN=arr.filter(n=>isFinite(+n.lat)&&isFinite(+n.lon)).map(n=>({titolo:String(n.titolo||''),luogo:String(n.luogo||''),lat:+n.lat,lon:+n.lon,testo:String(n.testo||'')})).slice(0,10);
+    put('j_globo',JSON.stringify({t:Date.now(),n:globoN}));
+  }catch(e){globoN=[];toast('NOTIZIE NON DISPONIBILI')}
+  if(wins.globo)riempiFinestra('globo');
+}
+function globoFinestra(b){
+  const cv=document.createElement('canvas');cv.width=520;cv.height=420;cv.style.cssText='width:100%;max-width:520px;display:block;margin:0 auto;touch-action:none;cursor:grab';b.appendChild(cv);GLOBO.avvia(cv);
+  const info=document.createElement('div');info.id='globoInfo';info.className='l';info.style.cssText='min-height:80px;margin-top:6px;border-left:2px solid var(--c);padding-left:10px';info.textContent=globoN===null?'Raccolgo le notizie dal mondo…':(globoN.length?'Tocchi un punto sul globo per ascoltare la notizia.':'Nessuna notizia disponibile.');b.appendChild(info);
+  const li=document.createElement('div');li.id='globoLista';li.className='l';li.style.cssText='margin-top:8px;font-size:12px';
+  (globoN||[]).forEach((n,i)=>{const r=document.createElement('div');r.dataset.i=i;r.style.cssText='padding:4px 0;cursor:pointer;opacity:'+(i===globoSel?1:.55);r.textContent=(i+1)+'. '+n.titolo+(n.luogo?' · '+n.luogo:'');r.onclick=()=>seleziona(i,true);li.appendChild(r)});b.appendChild(li);
+  if(globoN&&globoN.length){const bt=document.createElement('button');bt.textContent='▶ LEGGI TUTTE';bt.style.cssText='margin-top:10px;background:transparent;border:1px solid var(--c);color:var(--c);padding:7px 14px;border-radius:14px;font:inherit;font-size:11px;letter-spacing:.14em;cursor:pointer';
+    bt.onclick=async()=>{for(let i=0;i<globoN.length&&wins.globo;i++){globoSel=i;const n=globoN[i];GLOBO.vaA(n.lat,n.lon);riempiFinestra('globo');const tx=n.titolo+'. '+(n.luogo?n.luogo+'. ':'')+n.testo;$('#cap').textContent=tx;await diciPN(tx);if(!wins.globo)break}};b.appendChild(bt)}
+}
 const RE_VABENE=/(^|\s)(va bene così|va bene cosi|lascia(la)? (pure )?(aperta|sbloccata|stare)|è tutto a posto|tutto a posto|non importa|ok così|lascia perdere)(\s|$|[.,!?])/i;
 async function chiedi(q){
   if(RE_FINECONC.test(q)){finisciConc(true);return}
   if(RE_CONC.test(q)){avviaConcDaVoce(q);return}
+  if(RE_HOLO.test(q)){ANA.apri('', 'holo');return}
+  if(RE_CIELO.test(q)){apri('cielo');cieloVoce();return}
+  if(RE_GLOBO.test(q)){apri('globo');globoCarica(false);return}
+  if(RE_WORK_ADD.test(q)){workAggiungi(q);return}
+  if(RE_WORK_DONE.test(q)){workCompleta(q);return}
+  if(RE_WORK.test(q)&&q.length<50){apri('workshop');workVoce();return}
+  if(RE_COUNT.test(q)){countDa(q);return}
+  if(RE_DIARIO_LEGGI.test(q)){diarioLeggi(q);return}
+  if(RE_DIARIO_SCRIVI.test(q)){diarioScrivi(true);return}
+  if(RE_RITRATTO.test(q)){apri('ritratto');ritrattoGenera(false);return}
+  if(RE_SIM.test(q)&&!RE_SIMALL.test(q)){simula(q);return}
+  if(tradOn&&RE_FINETRAD.test(q)){tradFine();return}
+  if(RE_FINETRAD.test(q)){diciPN('Il traduttore non è attivo, signore.');return}
+  if(RE_RICORDA.test(q)){ricordaDa(q);return}
+  if(RE_RIC_CANC.test(q)){ricordiSalva([]);diciPN('Promemoria cancellati, signore.');return}
+  if(RE_RIC_LISTA.test(q)&&q.length<60){elencaRicordi();return}
+  if(RE_RICERCA.test(q)){ricerca(q);return}
+  if(RE_TRAD.test(q)&&trovaLingua(q)){traduttoreDa(q);return}
+  if(RE_ANOM.test(q)&&q.length<60){rapportoAnomalie();return}
   if(RE_SIMALL.test(q)){simulaAllarme();return}
   if(RE_DANNI.test(q)){rapportoDanni();return}
   if(RE_MUSICA.test(q)){musica(q);return}
@@ -2112,6 +2752,7 @@ async function protocolloBentornato(){
       :h<18?['Bentornato a casa, signore. Ho tenuto d\'occhio le cose, soprattutto la porta.','Bentornato, signore. Nessuna invasione né incendi: un pomeriggio quasi noioso.']
       :['Bentornato a casa, signore. La stufa, il boiler e io la aspettavamo con pazienza.','Bentornato, signore. La casa è in ordine. Il merito, per una volta, è mio.'];
     const p=[op[Math.floor(Math.random()*op.length)]];
+    ricordiPer('rientro').forEach(x=>p.push('Promemoria: '+x+'.'));
     const mc=mediaCasa();
     if(mc)p.push('In casa ci sono in media '+r1(mc.t)+' gradi'+(mc.u!=null?' e umidità '+r0(mc.u)+' per cento':'')+'.');
     if(agendaDati||eventiTel){
