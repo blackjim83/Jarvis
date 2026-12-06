@@ -469,7 +469,7 @@ body.ring #bar{position:relative}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='13.3.1';
+const VERSIONE='13.4.0';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -2885,8 +2885,7 @@ function anaModoDa(q){for(const [re,m] of RE_ANAMODI)if(re.test(q))return m;retu
 })();
 const RE_VABENE=/(^|\s)(va bene così|va bene cosi|lascia(la)? (pure )?(aperta|sbloccata|stare)|è tutto a posto|tutto a posto|non importa|ok così|lascia perdere)(\s|$|[.,!?])/i;
 async function chiedi(q){
-  if(/\b(cambia|modifica|nuova|reimposta|imposta)\w*\s+(la\s+|una\s+)?(mia\s+)?password\b/i.test(q)){ACCESSO.modifica('pw');return}
-  if(/\b(cambia|aggiorna|nuova)\w*\s+(la\s+)?(mia\s+)?foto\b/i.test(q)||/\bfoto\b.*\b(accesso|ologramma di accesso)\b/i.test(q)){ACCESSO.modifica('foto');return}
+  if(/\b(cambia|modifica|nuova|reimposta|imposta)\w*\s+(la\s+|una\s+)?(mia\s+)?password\b/i.test(q)){ACCESSO.modifica();return}
   if(RE_FINECONC.test(q)){finisciConc(true);return}
   if(RE_CONC.test(q)){avviaConcDaVoce(q);return}
   {const am=anaModoDa(q);if(am){ANA.apri('',am);return}}
@@ -3534,10 +3533,10 @@ function costruisciBriefing(senza){
   if(!senza)p.push(chiusure[Math.floor(Math.random()*chiusure.length)]);
   return p.join(' ');
 }
-/* ---------- ACCESSO: password (solo all'avvio, non al risveglio dallo standby) e saluto con foto in ologramma ---------- */
+/* ---------- ACCESSO: password a ogni apertura dell'app (non al risveglio dallo standby) ---------- */
 const ACCESSO=(()=>{
-  const ORE=12*3600e3;
-  let A=null,baseC=null,baseSrc='';
+  let A=null;
+  try{localStorage.removeItem('j_foto')}catch(e){}
   const sha=async v=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('jarvis|'+v));return Array.from(new Uint8Array(b)).map(c=>c.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of v)h=((h<<5)+h+c.charCodeAt(0))|0;return 'x'+h}};
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const root=()=>{if(!A){A=document.createElement('div');A.id='acc';document.body.appendChild(A)}return A};
@@ -3545,65 +3544,35 @@ const ACCESSO=(()=>{
   const mostra=(on,modale)=>{const a=root();a.classList.toggle('on',on);a.classList.toggle('modale',!!modale);a.style.opacity=1};
   const suono=(n,v)=>{try{BOOT.audio();return BOOT.suona(n,v)}catch(e){return null}};
   const attesa=(ms,pr)=>Promise.race([pr,new Promise(r=>setTimeout(()=>r(null),ms))]);
-  const caricaImg=d=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=d});
-  async function comprimiFoto(d){
-    if(!d||d.length<=36000)return d||'';
-    const im=await caricaImg(d);if(!im)return '';
-    for(const [px,q] of [[160,.6],[128,.55],[96,.5]]){
-      const c=document.createElement('canvas');c.width=c.height=px;c.getContext('2d').drawImage(im,0,0,px,px);
-      const o=c.toDataURL('image/jpeg',q);if(o.length<=36000){put('j_foto',o);baseC=null;baseSrc='';return o}
-    }
-    return '';
-  }
   async function sincronizza(){
     if(!cfg.url||!cfg.code)return;
     try{
       const r=await attesa(6000,chiama({azione:'accesso',op:'leggi'}));
       if(r&&r.ok&&typeof r.hash==='string'){
-        if(r.hash){put('j_pw',r.hash);if(r.foto&&r.foto.length>100&&await caricaImg(r.foto)){put('j_foto',r.foto);baseC=null;baseSrc=''}else if(get('j_foto'))await salvaServer()}
+        if(r.hash)put('j_pw',r.hash);
         else if(get('j_pw'))await salvaServer();
       }
     }catch(e){}
   }
   async function salvaServer(){
     if(!cfg.url||!cfg.code)return;
-    try{const f=await comprimiFoto(get('j_foto')||'');await attesa(8000,chiama({azione:'accesso',op:'scrivi',hash:get('j_pw')||'',foto:f}))}catch(e){}
-  }
-  async function salvaFoto(file){
-    const url=URL.createObjectURL(file),im=new Image();
-    await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url});
-    const m=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=192;
-    c.getContext('2d').drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,192,192);
-    put('j_foto',c.toDataURL('image/jpeg',.74));URL.revokeObjectURL(url);baseC=null;baseSrc='';
-  }
-  function bottoniFoto(rw,msg){
-    const mkIn=cap=>{const f=document.createElement('input');f.type='file';f.accept='image/*';if(cap)f.setAttribute('capture','user');f.style.display='none';
-      f.onchange=async()=>{const file=f.files&&f.files[0];if(!file)return;try{await salvaFoto(file);msg.className='at';msg.textContent='FOTO ACQUISITA ✓'}catch(e){msg.className='at err';msg.textContent='FOTO NON VALIDA, RIPROVA'}};
-      root().appendChild(f);return f};
-    const f1=mkIn(true),f2=mkIn(false);
-    const b1=mk('button',null,'◉ SELFIE'),b2=mk('button',null,'▤ LIBRERIA');
-    b1.onclick=()=>f1.click();b2.onclick=()=>f2.click();rw.append(b1,b2);
+    try{await attesa(8000,chiama({azione:'accesso',op:'scrivi',hash:get('j_pw')||'',foto:''}))}catch(e){}
   }
   function imposta(o){o=o||{};return new Promise(res=>{
     pulisci();const a=root();mostra(true,o.modale);
-    a.appendChild(mk('div','at',o.soloFoto?'FOTO PER L’ACCESSO':(o.nuova?'NUOVA PASSWORD':'PRIMA CONFIGURAZIONE')));
-    let p1=null,p2=null;
-    if(!o.soloFoto){
-      const mkP=ph=>{const b=mk('div','box'),i=document.createElement('input');i.type='password';i.placeholder=ph;i.autocomplete='new-password';b.appendChild(i);a.appendChild(b);return i};
-      p1=mkP('PASSWORD');p2=mkP('RIPETI PASSWORD');
-    }
+    a.appendChild(mk('div','at',o.nuova?'NUOVA PASSWORD':'PRIMA CONFIGURAZIONE'));
+    const mkP=ph=>{const b=mk('div','box'),i=document.createElement('input');i.type='password';i.placeholder=ph;i.autocomplete='new-password';b.appendChild(i);a.appendChild(b);return i};
+    const p1=mkP('PASSWORD'),p2=mkP('RIPETI PASSWORD');
     const msg=mk('div','at');a.appendChild(msg);
-    const rw=mk('div','rw');a.appendChild(rw);bottoniFoto(rw,msg);
     const rw2=mk('div','rw'),ok=mk('button',null,'CONFERMA');rw2.appendChild(ok);
     if(o.modale){const an=mk('button',null,'ANNULLA');an.onclick=()=>{mostra(false);res(false)};rw2.appendChild(an)}
     a.appendChild(rw2);
-    a.appendChild(mk('div','sm','LA FOTO E LA PASSWORD RESTANO SOLO SU QUESTO DISPOSITIVO'));
+    a.appendChild(mk('div','sm','LA PASSWORD VALE SU TUTTI I SUOI DISPOSITIVI'));
+    setTimeout(()=>{try{p1.focus()}catch(e){}},300);
     ok.onclick=async()=>{
-      if(p1){
-        if(p1.value.length<4){msg.className='at err';msg.textContent='MINIMO 4 CARATTERI';return}
-        if(p1.value!==p2.value){msg.className='at err';msg.textContent='LE PASSWORD NON COINCIDONO';return}
-        put('j_pw',await sha(p1.value));
-      }
+      if(p1.value.length<4){msg.className='at err';msg.textContent='MINIMO 4 CARATTERI';return}
+      if(p1.value!==p2.value){msg.className='at err';msg.textContent='LE PASSWORD NON COINCIDONO';return}
+      put('j_pw',await sha(p1.value));
       try{sessionStorage.setItem('j_sess','1')}catch(e){}
       msg.className='at';msg.textContent='SINCRONIZZAZIONE…';await salvaServer();
       if(o.modale)mostra(false);
@@ -3617,7 +3586,7 @@ const ACCESSO=(()=>{
     const box=mk('div','box'),inp=document.createElement('input');inp.type='password';inp.placeholder='PASSWORD';inp.autocomplete='current-password';box.appendChild(inp);a.appendChild(box);
     const msg=mk('div','at');a.appendChild(msg);
     const ent=mk('button',null,'ENTRA');a.appendChild(ent);
-    const hint=mk('div','sm','PASSWORD DIMENTICATA? SCRIVI AL POSTO SUO IL CODICE DI ACCESSO DI JARVIS (QUELLO DI IMPOSTA): POTRAI SCEGLIERNE UNA NUOVA');hint.style.display='none';a.appendChild(hint);
+    const hint=mk('div','sm','PASSWORD DIMENTICATA? SCRIVA AL POSTO SUO IL CODICE DI ACCESSO DI JARVIS (QUELLO DI IMPOSTA): POTRÀ SCEGLIERNE UNA NUOVA');hint.style.display='none';a.appendChild(hint);
     let n=0,occ=false;
     const vai=async()=>{
       if(occ)return;const v=inp.value;if(!v)return;occ=true;
@@ -3629,50 +3598,6 @@ const ACCESSO=(()=>{
     ent.onclick=vai;inp.onkeydown=e=>{if(e.key==='Enter')vai()};
     setTimeout(()=>{try{inp.focus()}catch(e){}},350);
   })}
-  /* ologramma della foto: duotone ciano + contorni, con scansione, linee, sfarfallio e glitch */
-  function preparaBase(){
-    const d=get('j_foto');if(!d)return Promise.resolve(null);
-    if(baseC&&baseSrc===d)return Promise.resolve(baseC);
-    return new Promise(res=>{const im=new Image();im.onload=()=>{
-      const n=112,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.drawImage(im,0,0,n,n);
-      const id=g.getImageData(0,0,n,n),L=new Float32Array(n*n);
-      for(let i=0;i<n*n;i++)L[i]=(id.data[i*4]*.3+id.data[i*4+1]*.59+id.data[i*4+2]*.11)/255;
-      let mn=1,mx=0;for(let i=0;i<n*n;i++){if(L[i]<mn)mn=L[i];if(L[i]>mx)mx=L[i]}
-      const out=g.createImageData(n,n);
-      for(let y=0;y<n;y++)for(let xx=0;xx<n;xx++){
-        const i=y*n+xx,v=Math.max(0,Math.min(1,(L[i]-mn)/(mx-mn+1e-6)));
-        const gx=xx>0&&xx<n-1?L[i+1]-L[i-1]:0,gy=y>0&&y<n-1?L[i+n]-L[i-n]:0,e=Math.min(1,Math.hypot(gx,gy)*5);
-        const k=Math.min(1,v*.7+e*.9);
-        out.data[i*4]=25+210*e*e;out.data[i*4+1]=70+175*k;out.data[i*4+2]=110+145*k;out.data[i*4+3]=Math.min(255,50+k*235);
-      }
-      g.putImageData(out,0,0);baseC=c;baseSrc=d;res(c)};im.onerror=()=>res(null);im.src=d});
-  }
-  function disegna(cv,base,t){
-    const S=cv.width,g=cv.getContext('2d');g.clearRect(0,0,S,S);
-    const rev=Math.min(1,t/1.5);
-    g.fillStyle='rgba(25,227,240,'+(.06*rev)+')';g.fillRect(0,0,S,S*rev);
-    g.save();g.beginPath();g.rect(0,0,S,S*rev);g.clip();
-    g.globalAlpha=.9+.1*Math.sin(t*23);
-    if(base){
-      g.imageSmoothingEnabled=true;
-      if(t>1.6&&(t%1.7)<.14){const h=Math.ceil(S/9),bh=base.height/9;for(let k=0;k<9;k++){const o=(Math.random()-.5)*S*.07;g.drawImage(base,0,k*bh,base.width,bh,o,k*h,S,h)}}
-      else g.drawImage(base,0,0,S,S);
-    }else{
-      const gr=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S*.55);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(1,'rgba(25,227,240,.3)');
-      g.fillStyle=gr;g.fillRect(S*.14,S*.14,S*.72,S*.72);
-    }
-    g.restore();
-    g.fillStyle='rgba(0,8,12,.34)';for(let y=(t*30)%4;y<S;y+=4)g.fillRect(0,y,S,1.5);
-    const sy=rev<1?S*rev:((t*.45)%1.25-.12)*S;
-    if(sy>-10&&sy<S+10){const gr=g.createLinearGradient(0,sy-26,0,sy+2);gr.addColorStop(0,'rgba(180,255,255,0)');gr.addColorStop(1,'rgba(180,255,255,'+(rev<1?.55:.22)+')');g.fillStyle=gr;g.fillRect(0,sy-26,S,28);if(rev<1){g.fillStyle='rgba(220,255,255,.95)';g.fillRect(0,sy-1,S,2)}}
-    g.strokeStyle='#ffb347';g.lineWidth=3;g.shadowColor='rgba(255,170,60,.9)';g.shadowBlur=10;const L=S*.14,o=1.5;
-    g.beginPath();
-    g.moveTo(o,L);g.lineTo(o,o);g.lineTo(L,o);
-    g.moveTo(S-L,o);g.lineTo(S-o,o);g.lineTo(S-o,L);
-    g.moveTo(S-o,S-L);g.lineTo(S-o,S-o);g.lineTo(S-L,S-o);
-    g.moveTo(L,S-o);g.lineTo(o,S-o);g.lineTo(o,S-L);
-    g.stroke();g.shadowBlur=0;
-  }
   async function saluto(){
     pulisci();const a=root();mostra(true,false);
     const gA=suono('acc',1);
@@ -3680,17 +3605,11 @@ const ACCESSO=(()=>{
     await sleep(2200);
     pulisci();
     const tt=mk('div','big','');a.appendChild(tt);
-    const S=Math.round(Math.max(150,Math.min(300,Math.min(innerWidth,innerHeight)*.42)));
-    const cv=mk('canvas');cv.width=cv.height=S;cv.style.boxShadow='0 0 44px rgba(255,170,60,.22)';a.appendChild(cv);
-    const b=await preparaBase();
-    if(!b){a.appendChild(mk('div','sm',get('j_foto')?'FOTO NON LEGGIBILE: DOPO L’AVVIO SCRIVA «CAMBIA FOTO»':'NESSUNA FOTO TROVATA: DOPO L’AVVIO SCRIVA «CAMBIA FOTO»'))}
-    const t0=performance.now();let viva=true;
-    const loop=now=>{if(!viva)return;disegna(cv,b,(now-t0)/1000);requestAnimationFrame(loop)};requestAnimationFrame(loop);
     const frase='BENVENUTO, SIGNORE';
     for(let i=1;i<=frase.length;i++){tt.textContent=frase.slice(0,i)+'_';await sleep(70)}
     tt.textContent=frase;
-    await sleep(2500);
-    viva=false;try{BOOT.sfuma(gA)}catch(e){}
+    await sleep(1800);
+    try{BOOT.sfuma(gA)}catch(e){}
     a.style.transition='opacity .7s';a.style.opacity=0;await sleep(750);
     mostra(false);a.style.transition='';a.style.opacity=1;pulisci();
   }
@@ -3705,10 +3624,7 @@ const ACCESSO=(()=>{
     try{sessionStorage.setItem('j_sess','1')}catch(e){}
     await saluto();
   }
-  function modifica(cosa){
-    if(cosa==='foto')return imposta({soloFoto:true,modale:true});
-    return imposta({nuova:true,modale:true});
-  }
+  function modifica(){return imposta({nuova:true,modale:true})}
   return{richiedi,modifica};
 })();
 
