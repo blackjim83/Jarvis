@@ -469,7 +469,7 @@ body.ring #bar{position:relative}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='13.4.0';
+const VERSIONE='13.4.1';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -955,7 +955,24 @@ function posMeteo(){
   let pos=null;try{pos=JSON.parse(get('j_pos')||'null')}catch(e){}
   return pos&&pos.lat&&pos.lon?pos:{lat:44.204,lon:9.655,nome:'Brugnato'};
 }
+let posT=0,posP=null;
+function posAuto(){
+  let cur=null;try{cur=JSON.parse(get('j_pos')||'null')}catch(e){}
+  if(cur&&cur.manuale)return Promise.resolve();
+  if(posP&&Date.now()-posT<15*60e3)return posP;
+  posT=Date.now();
+  posP=new Promise(res=>{
+    if(!navigator.geolocation)return res();
+    try{navigator.geolocation.getCurrentPosition(async p=>{
+      const q={lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),nome:'',auto:true};
+      try{const r=await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+q.lat+'&longitude='+q.lon+'&localityLanguage=it');const j=await r.json();q.nome=j.city||j.locality||''}catch(e){}
+      if(!q.nome&&cur&&cur.nome&&Math.abs(cur.lat-q.lat)<.05&&Math.abs(cur.lon-q.lon)<.05)q.nome=cur.nome;
+      put('j_pos',JSON.stringify(q));res()},()=>res(),{timeout:8000,maximumAge:600000})}catch(e){res()}
+  });
+  return posP;
+}
 async function caricaMeteo(forza){
+  await posAuto();
   const pos=posMeteo();
   if(!forza&&meteoD&&Date.now()-meteoD.t<10*60e3&&meteoD.k===pos.lat+','+pos.lon){renderMeteo();return}
   try{
@@ -1035,7 +1052,7 @@ async function cambiaCitta(nome,bt){
     let pos=null;
     if(nome.trim()){
       const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(nome.trim())+'&count=1&language=it&format=json');
-      const x=(await r.json()).results;if(x&&x[0])pos={lat:x[0].latitude,lon:x[0].longitude,nome:x[0].name};
+      const x=(await r.json()).results;if(x&&x[0])pos={lat:x[0].latitude,lon:x[0].longitude,nome:x[0].name,manuale:true};
       if(!pos){toast('CITTÀ NON TROVATA');bt.textContent='CAMBIA';return}
     }else{
       pos=await new Promise(res=>{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(async p=>{
@@ -1044,7 +1061,7 @@ async function cambiaCitta(nome,bt){
         res(q)},()=>res(null),{timeout:10000,maximumAge:600000})});
       if(!pos){toast('POSIZIONE NON DISPONIBILE');bt.textContent='CAMBIA';return}
     }
-    put('j_pos',JSON.stringify(pos));await caricaMeteo(true);
+    put('j_pos',JSON.stringify(pos));posT=0;posP=null;await caricaMeteo(true);
   }catch(e){toast('NON RAGGIUNGIBILE')}
   if(bt)bt.textContent='CAMBIA';
 }
@@ -3074,7 +3091,8 @@ requestAnimationFrame(disegnaOrb);
   if(dispo()){b.style.display='block';testo()}
   const entra=()=>{try{const r=rf.call(el);if(r&&r.catch)r.catch(()=>{})}catch(x){}};
   b.addEventListener('click',e=>{e.stopPropagation();auto=!auto;put('j_fs',auto?'1':'0');testo();if(auto)entra();else if(attivo()&&ex){try{ex.call(document)}catch(x){}}});
-  ['click','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(auto&&dispo()&&!attivo())entra()},true));
+  window._fsEntra=()=>{if(auto&&dispo()&&!attivo())entra()};
+  ['click','touchend'].forEach(ev=>document.addEventListener(ev,e=>{if(e&&e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName||''))return;if(auto&&dispo()&&!attivo())entra()},true));
 })();
 /* ---------- AMBIENTE: standby notturno e avvisi vocali di casa ---------- */
 let avvOn=get('j_avv')!=='0',ultimoTocco=Date.now(),gestoFatto=false;
@@ -3570,6 +3588,7 @@ const ACCESSO=(()=>{
     a.appendChild(mk('div','sm','LA PASSWORD VALE SU TUTTI I SUOI DISPOSITIVI'));
     setTimeout(()=>{try{p1.focus()}catch(e){}},300);
     ok.onclick=async()=>{
+      try{window._fsEntra&&window._fsEntra()}catch(e){}
       if(p1.value.length<4){msg.className='at err';msg.textContent='MINIMO 4 CARATTERI';return}
       if(p1.value!==p2.value){msg.className='at err';msg.textContent='LE PASSWORD NON COINCIDONO';return}
       put('j_pw',await sha(p1.value));
@@ -3589,7 +3608,7 @@ const ACCESSO=(()=>{
     const hint=mk('div','sm','PASSWORD DIMENTICATA? SCRIVA AL POSTO SUO IL CODICE DI ACCESSO DI JARVIS (QUELLO DI IMPOSTA): POTRÀ SCEGLIERNE UNA NUOVA');hint.style.display='none';a.appendChild(hint);
     let n=0,occ=false;
     const vai=async()=>{
-      if(occ)return;const v=inp.value;if(!v)return;occ=true;
+      if(occ)return;const v=inp.value;if(!v)return;occ=true;try{inp.blur()}catch(e){}try{window._fsEntra&&window._fsEntra()}catch(e){}
       if(await sha(v)===get('j_pw')){res();return}
       if(cfg.code&&v===cfg.code){await imposta({nuova:true});res();return}
       n++;inp.value='';msg.className='at err aglit';msg.textContent='ACCESSO NEGATO';void msg.offsetWidth;suono('id',.5);
