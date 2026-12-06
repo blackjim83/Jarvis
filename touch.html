@@ -399,7 +399,7 @@ body.ring #bar{position:relative}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='11.8.0';
+const VERSIONE='11.9.0';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -434,7 +434,7 @@ function testa(){
 testa();setInterval(testa,20000);
 
 /* ---------- dati dei riquadri ---------- */
-const TIT={mappa:'MAPPA DELLA CASA',allarme:'ALLARME',porta:'PORTA',stufa:'STUFA A PELLET',boiler:'SCALDABAGNO',tende:'TENDE',casa:'CASA · STATO',clima:'CLIMA CASA',agenda:'EVENTI E PROSSIMI GIORNI',prom:'PROMEMORIA',memoria:'MEMORIA · RETE NEURALE',risposta:'RISPOSTA DI JARVIS',meteo:'METEO',spese:'SPESE DEL MESE',scadenze:'SCADENZE',compleanni:'COMPLEANNI E RICORRENZE',youtube:'YOUTUBE · 70s EMPIRE',casa:'CASA',sistema:'SISTEMA'};
+const TIT={danni:'RAPPORTO DANNI · SISTEMI',mappa:'MAPPA DELLA CASA',allarme:'ALLARME',porta:'PORTA',stufa:'STUFA A PELLET',boiler:'SCALDABAGNO',tende:'TENDE',casa:'CASA · STATO',clima:'CLIMA CASA',agenda:'EVENTI E PROSSIMI GIORNI',prom:'PROMEMORIA',memoria:'MEMORIA · RETE NEURALE',risposta:'RISPOSTA DI JARVIS',meteo:'METEO',spese:'SPESE DEL MESE',scadenze:'SCADENZE',compleanni:'COMPLEANNI E RICORRENZE',youtube:'YOUTUBE · 70s EMPIRE',casa:'CASA',sistema:'SISTEMA'};
 const DOMANDE={
   scadenze:"Elenca le mie scadenze dei prossimi giorni, una per riga, con data. Solo l'elenco, niente introduzioni.",
   compleanni:"Quali compleanni e ricorrenze ho nei prossimi 30 giorni? Una per riga con la data. Solo l'elenco.",
@@ -1061,6 +1061,7 @@ function riempiFinestra(k){
   if(k==='meteo'){meteoFinestra();return}
   if(CTRL.indexOf(k)>=0){controlli(k);return}
   if(k==='mappa'){b.appendChild(costruisciMappa(true));return}
+  if(k==='danni'){diagnosticaFinestra(b);return}
   if(LOC[k]){[...$(LOC[k]).children].forEach((c,i)=>{if(i===0)return;const n=c.cloneNode(true);n.querySelectorAll('canvas').forEach(x=>{if(k==='memoria'){const q=document.createElement('canvas');q.className='rete2';x.replaceWith(q);reteWin=q}else x.remove()});n.removeAttribute('id');b.appendChild(n)});return}
   const cd=datoCache(k);
   const r=righe(cd?cd.v:'');
@@ -1068,7 +1069,7 @@ function riempiFinestra(k){
   r.forEach(x=>{const d=document.createElement('div');d.className='l';d.textContent=x;b.appendChild(d)});
   if(cd){const s=document.createElement('div');s.className='l';s.style.opacity='.5';s.style.fontSize='11px';s.textContent='Aggiornato alle '+new Date(cd.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});b.appendChild(s)}
 }
-function aggiorna(k){if(k==='risposta')return;if(k==='youtube'){ytCarica(true);return}if(k==='casa'||k==='clima'||k==='mappa'||CTRL.indexOf(k)>=0)caricaCasa(true);else if(LOC[k])caricaStato();else pannello(k,true)}
+function aggiorna(k){if(k==='risposta')return;if(k==='danni'){riempiFinestra('danni');return}if(k==='youtube'){ytCarica(true);return}if(k==='casa'||k==='clima'||k==='mappa'||CTRL.indexOf(k)>=0)caricaCasa(true);else if(LOC[k])caricaStato();else pannello(k,true)}
 function aggiornaAperte(){aperte().forEach(k=>{if(LOC[k]||k==='meteo'||k==='mappa')riempiFinestra(k)})}
 function mostraEsito(testo,k){const b=WB(k);const d=document.createElement('div');d.className='l';d.textContent=testo;b.insertBefore(d,b.firstChild)}
 function apri(k){
@@ -1514,10 +1515,180 @@ const ANA=(()=>{
   return{apri,chiudi};
 })();
 const RE_ANA=/^(jarvis[ ,]+)?((analizza(mi)?|scansiona|riconosci|identifica)(\s+(questo|questa|quest\w*|qui|con la (foto)?camera))?|cosa (vedi|stai vedendo)|guarda (questo|qui)|che cos[a']?\s?è questo)[\s.!?]*$|^(jarvis[ ,]+)?(analizza|scansiona|riconosci|identifica)\s+(questo|questa|quest\w*)\b/i;
+
+/* ---------- PROTOCOLLO USCITA ---------- */
+const RE_USCITA=/(^|\s)(esco|sto uscendo|sto per uscire|vado via|esco di casa|protocollo uscita|me ne vado)(\s|$|[.,!?])/i;
+const CHIAVI=['Le chiavi, signore. Non le chieda a me: io non ho tasche.','Ha le chiavi? Parlo per esperienza: la porta non si apre con l\'ottimismo.','E non dimentichi le chiavi. Chiuderla da fuori è un talento che l\'altra volta ha messo alla prova.','Chiavi, telefono, portafoglio: nell\'ordine in cui le servono per rientrare.'];
+function fraseMeteoUscita(){
+  if(!meteoD||!meteoD.cur||!meteoD.d)return '';
+  const c=meteoD.cur,d=meteoD.d,pr=(d.precipitation_probability_max||[])[0]||0;
+  const w=WMO[c.weather_code],cond=Array.isArray(w)?w[0]:'';
+  let t='Fuori ci sono '+Math.round(c.temperature_2m)+' gradi'+(cond?', '+cond.toLowerCase():'')+'.';
+  if(pr>=40)t+=' Probabilità di pioggia '+pr+' per cento: prenda l\'ombrello.';
+  if(c.temperature_2m<5)t+=' Fa freddo: un cappotto non è un\'opinione.';
+  else if(c.temperature_2m>30)t+=' Fa molto caldo: acqua e ombra.';
+  return t;
+}
+async function protocolloUscita(){
+  if(pnInCorso)return;pnInCorso=true;
+  try{
+    ambSpegni();fermaVoce();sbloccaAudio();toast('PROTOCOLLO USCITA');
+    $('#cap').textContent='Controllo la casa prima che esca…';setState('thinking');
+    await Promise.all([caricaCasa(true),caricaMeteo(false),(agendaDati||eventiTel)?0:caricaStato()]);
+    const p=['Certo, signore.'],todo=[];
+    if(statoC){
+      if(statoC.porta==='unlocked'){p.push('La porta risulta sbloccata.');todo.push('porta')}else if(statoC.porta==='locked')p.push('La porta è chiusa a chiave.');
+      if(statoC.stufa==='on'){p.push('La stufa a pellet è ancora accesa.');todo.push('stufa')}else if(statoC.stufa==='off')p.push('La stufa è spenta.');
+      if(statoC.boiler==='off')p.push('Nota: lo scaldabagno è spento.');
+    }else p.push('Non riesco a leggere lo stato della casa: a quel punto controlli lei, signore.');
+    const mt=fraseMeteoUscita();if(mt)p.push(mt);
+    if(agendaDati||eventiTel){
+      const ev=eventiAgenda().oggi.filter(e=>!e.passato&&e.orario!=='tutto il giorno').slice(0,2);
+      p.push(ev.length?'Per oggi le resta: '+ev.map(e=>e.titolo+' alle '+oraParlata(e.orario)).join(' e ')+'.':'Oggi non ha altri impegni a orario.');
+    }
+    p.push(CHIAVI[Math.floor(Math.random()*CHIAVI.length)]);
+    await diciPN(p.join(' '));
+    if(todo.indexOf('stufa')>=0){
+      const r=await scegli('Spengo la stufa a pellet?',[['SPEGNI','si',1],['LASCIA ACCESA','no']]);
+      if(r==='si'){const j=await inviaComando('stufa','spegni',null,true).catch(()=>null);caricaCasa(true);await diciPN(j&&j.ok?'Stufa spenta, signore.':'Non sono riuscito a spegnerla: '+((j&&j.testo)||'errore di collegamento'))}
+    }
+    if(todo.indexOf('porta')>=0){
+      const r=await scegli('Chiudo la porta a chiave?',[['CHIUDI LA PORTA','si',1],['LASCIA COSÌ','no']]);
+      if(r==='si'){const j=await inviaComando('porta','chiudi',null,true).catch(()=>null);caricaCasa(true);await diciPN(j&&j.ok?'Porta chiusa a chiave. Buona uscita, signore.':'Non sono riuscito a chiuderla: '+((j&&j.testo)||'errore di collegamento'))}
+    }
+  }finally{pnInCorso=false;setState('idle')}
+}
+/* ---------- AVVISO PRIMA DI UN IMPEGNO (circa un'ora e mezza prima) ---------- */
+function controllaPreEvento(){
+  try{
+    if(!(agendaDati||eventiTel)||document.hidden)return;
+    const ora=adessoRoma();
+    eventiAgenda().oggi.filter(e=>!e.passato).forEach(e=>{
+      if(!/^\d{2}:\d{2}/.test(e.orario||''))return;
+      const a=+e.orario.slice(0,2)*60+ +e.orario.slice(3,5),tra=a-ora.min;
+      if(tra<=0||tra>90)return;
+      const chiave='pre|'+ora.giorno+ora.mese+'|'+e.titolo+'|'+e.orario.slice(0,5);
+      if(get('j_pre_'+chiave))return;
+      const mt=fraseMeteoUscita();
+      const t='Signore, '+(tra>=80?'tra circa un\'ora e mezza':'tra '+tra+' minuti')+' ha «'+e.titolo+'»'+(e.luogo?' a '+e.luogo:'')+'. '+mt+' '+CHIAVI[Math.floor(Math.random()*CHIAVI.length)];
+      const prima=avvisoVol[chiave];
+      parlaAvviso(chiave,t,0,true);
+      if(avvisoVol[chiave]&&avvisoVol[chiave]!==prima)put('j_pre_'+chiave,'1');
+    });
+  }catch(e){}
+}
+setInterval(controllaPreEvento,60e3);
+
+/* ---------- MUSICA ---------- */
+const RE_MUSICA=/^(jarvis[ ,]+)?(?:(suona|riproduci|ascoltare|voglio ascoltare|vorrei ascoltare|fammi ascoltare)\s+(.+)|(metti|mettimi|fai partire|fammi sentire)\s+(.*(?:musica|canzone|brano|album|playlist|rock|jazz|blues|metal|pop|classica|colonna sonora|anni\s?\d0).*))[\s.!?]*$/i;
+async function musica(frase){
+  const m=RE_MUSICA.exec(frase.trim());if(!m)return;
+  let q=(m[3]||m[5]||'').trim();
+  const apple=/apple music|musica app/i.test(frase);
+  q=q.replace(/\b(su|con|tramite|da)\s+(youtube( music)?|apple music|spotify)\b/ig,'').replace(/^(un po'? di|un po di|della|di|la canzone|il brano|l'album|la playlist|qualcosa di)\s+/ig,'').replace(/\s+/g,' ').trim();
+  if(!q){await diciPN('Che musica desidera, signore? Mi dica un genere o un artista.');return}
+  ambSpegni();fermaVoce();sbloccaAudio();
+  if(apple){
+    const url='https://music.apple.com/it/search?term='+encodeURIComponent(q);
+    await diciPN('Cerco «'+q+'» su Apple Music, signore. Tocchi il pulsante per aprirlo.');
+    const r=await scegli('Apple Music: '+q,[['APRI APPLE MUSIC','si',1],['ANNULLA','no']]);
+    if(r==='si')window.open(url,'_blank');
+    return;
+  }
+  setState('thinking');$('#cap').textContent='Cerco «'+q+'»…';
+  try{
+    const j=await chiama({azione:'youtube',comando:'cerca',testo:q});
+    if(j&&j.ok&&j.video){try{ytApriVideo(j.video.id,j.video.titolo+' ('+j.video.canale+')')}catch(e){}await diciPN('Ecco, signore: «'+j.video.titolo+'». Se preferisce Apple Music, me lo dica.')}
+    else await diciPN('Non ho trovato nulla per «'+q+'», signore.');
+  }catch(e){await diciPN('Non riesco a raggiungere YouTube in questo momento.')}
+  setState('idle');
+}
+
+/* ---------- RAPPORTO DANNI (diagnostica dei sistemi) ---------- */
+const RE_DANNI=/(rapporto danni|stato (dei |di tutti i )?sistemi|diagnostica|come stanno i (tuoi )?sistemi|controllo sistemi)/i;
+function diagnosticaFinestra(b){
+  const righe=[];
+  $$('#sisP .srv div').forEach(d=>{const i=d.querySelector('i');righe.push([d.textContent.trim(),i?(i.classList.contains('ok')?'ok':i.classList.contains('ko')?'ko':i.classList.contains('wa')?'wa':''):''])});
+  const col={ok:'var(--ok)',wa:'var(--warn)',ko:'var(--bad)','':'var(--dim)'},txt={ok:'OPERATIVO',wa:'DEGRADATO',ko:'IN AVARIA','':'IN ATTESA'};
+  const riga=(a,v,c)=>{const d=document.createElement('div');d.className='l';d.style.display='flex';d.style.justifyContent='space-between';d.style.gap='10px';
+    const x=document.createElement('span');x.textContent=a;const y=document.createElement('span');y.textContent=v;y.style.color=col[c||'']||'var(--c)';y.style.letterSpacing='.1em';d.appendChild(x);d.appendChild(y);b.appendChild(d);return y};
+  const h=document.createElement('div');h.className='l';h.style.fontSize='11px';h.style.letterSpacing='.2em';h.style.opacity='.7';h.textContent='SERVIZI';b.appendChild(h);
+  righe.forEach(r=>riga(r[0],txt[r[1]],r[1]));
+  const h2=h.cloneNode();h2.textContent='SISTEMA';b.appendChild(h2);
+  const ago=t=>{if(!t)return 'mai';const m=Math.round((Date.now()-t)/60e3);return m<1?'adesso':m<60?m+' min fa':Math.round(m/60)+' h fa'};
+  riga('Build',VERSIONE+' "STARK"','');
+  riga('Rete',navigator.onLine?'ONLINE':'OFFLINE',navigator.onLine?'ok':'ko');
+  const lat=riga('Latenza server','misuro…','');
+  riga('Ultima lettura casa',statoC?ago(statoC.t):'mai',statoC?'ok':'wa');
+  riga('Ultimo meteo',meteoD?ago(meteoD.t):'mai',meteoD?'ok':'wa');
+  riga('Memoria Jarvis',($('#nR').textContent||'0')+' neuroni · '+($('#nS').textContent||'0')+' sinapsi','ok');
+  riga('Anello',RING.on?'ATTIVO':'VISTA CLASSICA','');
+  riga('Fotocamera gesti',get('j_cam')==='1'?'ATTIVA':'SPENTA','');
+  riga('Presenza',get('j_pres')==='1'?'ATTIVA':'SPENTA','');
+  riga('Concentrazione',concOn()?'ATTIVA':'SPENTA','');
+  riga('Avvisi vocali',avvOn?'ATTIVI':'SPENTI','');
+  riga('Modo notte',notte()?'ATTIVO':'NO','');
+  if(navigator.getBattery)navigator.getBattery().then(bt=>riga('Batteria dispositivo',Math.round(bt.level*100)+'%'+(bt.charging?' · in carica':''),bt.level<.2&&!bt.charging?'wa':'ok')).catch(()=>{});
+  const t0=performance.now();
+  if(cfg.url&&cfg.code)chiama({azione:'stato'}).then(()=>{const ms=Math.round(performance.now()-t0);lat.textContent=ms+' ms';lat.style.color=ms<2500?col.ok:col.wa}).catch(()=>{lat.textContent='NON RISPONDE';lat.style.color=col.ko});
+  else{lat.textContent='NON CONFIGURATO';lat.style.color=col.wa}
+}
+async function rapportoDanni(){
+  if(pnInCorso)return;pnInCorso=true;
+  try{
+    ambSpegni();fermaVoce();sbloccaAudio();apri('danni');
+    const ko=[],wa=[];
+    $$('#sisP .srv div').forEach(d=>{const i=d.querySelector('i');if(!i)return;if(i.classList.contains('ko'))ko.push(d.textContent.trim().toLowerCase());else if(i.classList.contains('wa'))wa.push(d.textContent.trim().toLowerCase())});
+    let t;
+    if(!ko.length&&!wa.length)t='Rapporto danni: tutti i sistemi sono operativi, signore. Nessuna avaria, nessun graffio sull\'armatura.';
+    else t='Rapporto danni, signore. '+(ko.length?'In avaria: '+ko.join(', ')+'. ':'')+(wa.length?'Degradati: '+wa.join(', ')+'. ':'')+'Il resto è operativo.';
+    await diciPN(t);
+  }finally{pnInCorso=false;setState('idle')}
+}
+
+/* ---------- ALLARME NOTTURNO: casa sotto attacco ---------- */
+let allarmeAck=0,allarmeInCorso=false,simAllarme=false,sirenaCtx=null,sirenaTm=null;
+function allarmeNotteAttivo(min){
+  const h=new Date().getHours();
+  return !!(statoC&&statoC.porta==='unlocked'&&h>=0&&h<6&&min>=2&&Date.now()>allarmeAck);
+}
+function sirena(sec){
+  try{
+    sirenaCtx=sirenaCtx||new (window.AudioContext||window.webkitAudioContext)();if(sirenaCtx.state==='suspended')sirenaCtx.resume();
+    const c=sirenaCtx,t0=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sawtooth';
+    const passi=Math.floor(sec/.6);o.frequency.setValueAtTime(700,t0);
+    for(let i=0;i<passi;i++){o.frequency.linearRampToValueAtTime(i%2?700:1000,t0+(i+1)*.6)}
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.05,t0+.1);g.gain.setValueAtTime(.05,t0+sec-.4);g.gain.linearRampToValueAtTime(0,t0+sec);
+    const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;
+    o.connect(f);f.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+sec+.1);
+  }catch(e){}
+}
+function allarmeFine(){$('#avvOk').textContent='VA BENE COSÌ';allarmeInCorso=false;simAllarme=false;clearTimeout(sirenaTm);nascondiAvvP();try{aggiornaAllerta(false)}catch(e){}}
+async function allarmeNotte(min){
+  if(allarmeInCorso||!allarmeNotteAttivo(min))return;
+  avvia_allarme('Allerta, signore. La porta è sbloccata nel cuore della notte. Se non è stato lei, le consiglio di non andare a controllare da solo.','ALLARME: PORTA SBLOCCATA DI NOTTE');
+}
+function avvia_allarme(testo,etichetta){
+  allarmeInCorso=true;ambSpegni();fermaVoce();sbloccaAudio();
+  document.body.dataset.s='idle';mostraAvvP(etichetta);$('#avvOk').textContent='È TUTTO OK';toast('ALLARME');
+  sirena(8);vu(30);
+  sirenaTm=setTimeout(()=>{$('#cap').textContent=testo;setState('speaking');parla(testo)},8200);
+}
+$('#avvOk').addEventListener('click',()=>{if(allarmeInCorso){allarmeAck=Date.now()+6*3600e3;allarmeFine()}});
+const RE_SIMALL=/(simula (l')?allarme|prova (dell')?allarme|test (dell')?allarme|casa sotto attacco)/i;
+function simulaAllarme(){
+  simAllarme=true;aggiornaAllerta(true);
+  avvia_allarme('Questa è una simulazione, signore. In un caso reale, a quest\'ora, avrei già svegliato tutta la casa e lei sarebbe in ginocchio a pregare.','SIMULAZIONE ALLARME CASA');
+  setTimeout(()=>{if(simAllarme)allarmeFine()},45e3);
+}
 const RE_VABENE=/(^|\s)(va bene così|va bene cosi|lascia(la)? (pure )?(aperta|sbloccata|stare)|è tutto a posto|tutto a posto|non importa|ok così|lascia perdere)(\s|$|[.,!?])/i;
 async function chiedi(q){
   if(RE_FINECONC.test(q)){finisciConc(true);return}
   if(RE_CONC.test(q)){avviaConcDaVoce(q);return}
+  if(RE_SIMALL.test(q)){simulaAllarme();return}
+  if(RE_DANNI.test(q)){rapportoDanni();return}
+  if(RE_MUSICA.test(q)){musica(q);return}
+  if(RE_USCITA.test(q)&&q.trim().split(/\s+/).length<=4){protocolloUscita();return}
   if(RE_ANA.test(q)){ANA.apri(q);return}
   if(RE_SUGG.test(q)){rispondiSuggerimenti();return}
   if(RE_BENT.test(q)){protocolloBentornato();return}
@@ -1748,7 +1919,8 @@ function controllaAvvisi(){
   const n=Date.now();
   if(statoC.porta==='unlocked'){if(!portaDa)portaDa=n}else{portaDa=0;portaOk=false;delete avvisoVol.porta;nascondiAvvP()}
   const min=portaDa?(n-portaDa)/60e3:0;
-  aggiornaAllerta(!!(portaDa&&min>=60&&!portaOk));
+  aggiornaAllerta(!!((portaDa&&min>=60&&!portaOk)||allarmeNotteAttivo(min)||simAllarme));
+  allarmeNotte(min);
   if(portaDa&&min>=60&&!portaOk){
     const ore=Math.floor(min/60),m=Math.round(min%60);
     const durata=ore+(ore===1?' ora':' ore')+(m>=5?' e '+m+' minuti':'');
