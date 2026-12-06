@@ -469,7 +469,7 @@ body.ring #bar{position:relative}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='13.3.0';
+const VERSIONE='13.3.1';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -3604,7 +3604,7 @@ const ACCESSO=(()=>{
         if(p1.value!==p2.value){msg.className='at err';msg.textContent='LE PASSWORD NON COINCIDONO';return}
         put('j_pw',await sha(p1.value));
       }
-      put('j_sess',String(Date.now()));
+      try{sessionStorage.setItem('j_sess','1')}catch(e){}
       msg.className='at';msg.textContent='SINCRONIZZAZIONE…';await salvaServer();
       if(o.modale)mostra(false);
       res(true);
@@ -3695,14 +3695,14 @@ const ACCESSO=(()=>{
     mostra(false);a.style.transition='';a.style.opacity=1;pulisci();
   }
   async function richiedi(){
-    const sess=Number(get('j_sess')||0);
+    let sess='';try{sess=sessionStorage.getItem('j_sess')||''}catch(e){}
     const bt=document.querySelector('#boot .bt');if(bt)bt.classList.add('off');
     try{BOOT.audio()}catch(e){}
     if(cfg.url&&cfg.code){pulisci();mostra(true,false);root().appendChild(mk('div','at','SINCRONIZZAZIONE ACCESSO…'));await sincronizza()}
     const pw=get('j_pw');
     if(!pw)await imposta({});
-    else if(Date.now()-sess>=ORE)await chiediPw();
-    put('j_sess',String(Date.now()));
+    else if(!sess)await chiediPw();
+    try{sessionStorage.setItem('j_sess','1')}catch(e){}
     await saluto();
   }
   function modifica(cosa){
