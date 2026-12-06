@@ -273,8 +273,8 @@ body.ring #bar{position:relative}
   .top .stt{display:none}#toast{bottom:100px}
 }
 @media(max-width:700px){#conc{top:96px;left:50%;transform:translateX(-50%);font-size:8px;padding:3px 8px;white-space:nowrap}.top{padding-top:34px}.top h1{font-size:19px;letter-spacing:.3em;padding-left:.3em}#ora{top:8px;right:12px;font-size:14px}#avv{top:30px;right:12px;font-size:8px}#sint{top:44px;right:12px;font-size:8px}#snd{top:30px;left:12px;font-size:8px;display:none}#cfg{top:8px;left:12px;font-size:9px;padding:4px 0}}
-/* ---------- iPhone in verticale: comandi in alto in una fascia ordinata e premibile ---------- */
-@media(max-width:700px){
+/* ---------- comandi in alto in una fascia ordinata e premibile (tutto tranne iPhone in orizzontale) ---------- */
+@media(max-width:700px),(min-height:500px){
   #tools{position:relative;z-index:30;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:calc(env(safe-area-inset-top) + 6px) 10px 2px}
   #tools>#sint{display:none!important}#tools>#sint[style*="block"]{display:inline-flex!important}
   #tools>*:not(#sint){display:inline-flex!important}
@@ -454,7 +454,7 @@ body.ring #bar{position:relative}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='13.1.1';
+const VERSIONE='13.1.2';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
