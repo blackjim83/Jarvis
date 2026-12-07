@@ -485,7 +485,7 @@ body.ring #bar{position:relative}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='14.0.0';
+const VERSIONE='14.0.1';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -4026,38 +4026,56 @@ function fabbrica(d,off){const v=[],e=[];const add=(vs,es)=>{const o=v.length;vs
   if(d.forma==='cilindro'){const c=cilV(x+O[0],y+O[1],z+O[2],w,h,dd);add(c.v,c.e)}else if(d.forma==='sfera'){const c=sfeV(x+O[0],y+O[1],z+O[2],w,h,dd);add(c.v,c.e)}else add(boxV(x+O[0],y+O[1],z+O[2],w,h,dd),BOXE);return{v,e}}
 
 /* ---------------- CASA IN 3D ---------------- */
-const CASA3D_STANZE=[{k:'salotto',n:'Salotto',x:-1.7,z:0,w:2.4,d:2.2},{k:'cucina',n:'Cucina',x:.7,z:-1.1,w:2.2,d:1.8},{k:'corridoio',n:'Corridoio',x:.7,z:.55,w:2.2,d:1.0},{k:'camera',n:'Camera',x:2.7,z:-.95,w:1.8,d:2.0},{k:'bagno',n:'Bagno',x:2.7,z:1.0,w:1.8,d:1.6}];
+const C3W=(x,y)=>[(x-610)/200,0,(y-766)/200];
+const C3SEG=(()=>{const o=[];let cx=0,cy=0,m,re=/([MHV])(-?\d+)(?:[ ,](-?\d+))?/g;while((m=re.exec(MAP_MURI))){const a=+m[2];if(m[1]==='M'){cx=a;cy=+m[3]}else if(m[1]==='H'){o.push([cx,cy,a,cy]);cx=a}else{o.push([cx,cy,cx,a]);cy=a}}return o})();
 const CASA3D=(()=>{
-  let cv=null,raf=0,ay=-.6,ax=.7,scan=0,drag=null,hit=[];
+  let cv=null,raf=0,ay=0,ax=1.2,off=0,scan=0,drag=null,hit=[];
   function disegna(){
     if(!cv||!cv.isConnected){raf=0;return}
-    const x=cv.getContext('2d'),W=cv.width,H=cv.height,col=COL||'#4fd8ff',sc=Math.min(W/9.6,H/5);x.clearRect(0,0,W,H);
-    if(!drag)ay+=.003;
-    const sens={};(statoC.sensori||[]).forEach(s=>{const k=mapChiaveSensore(s.nome);if(k)sens[k]=s});
-    hit=[];scan=Math.min(1.4,scan+.012);
-    CASA3D_STANZE.forEach(r=>{
-      const s=sens[r.k],c=s&&typeof s.temp==='number'?mapColTemp(s.temp):col,acceso=scan>(r.x+3)/6.4;
-      const V=boxV(r.x,.3,r.z,r.w,.6,r.d).map(p=>prj3(rot3(p,ay,ax),W,H,sc));
-      if(acceso){x.globalAlpha=.18;x.fillStyle=c;x.beginPath();[0,1,5,4].forEach((i,j)=>j?x.lineTo(V[i][0],V[i][1]):x.moveTo(V[i][0],V[i][1]));x.closePath();x.fill();x.globalAlpha=1}
-      x.strokeStyle=acceso?c:rgba(col,.35);x.lineWidth=acceso?1.6:1;x.beginPath();BOXE.forEach(e=>{x.moveTo(V[e[0]][0],V[e[0]][1]);x.lineTo(V[e[1]][0],V[e[1]][1])});x.stroke();
-      const cc=prj3(rot3([r.x,.7,r.z],ay,ax),W,H,sc);x.fillStyle=acceso?c:rgba(col,.4);x.font='600 '+Math.round(sc*.17)+'px system-ui';x.textAlign='center';x.fillText(r.n.toUpperCase()+(s&&typeof s.temp==='number'?' '+(Math.round(s.temp*10)/10).toString().replace('.',',')+'°':''),cc[0],cc[1]);
-      hit.push({r,x:cc[0],y:cc[1],s});
+    const x=cv.getContext('2d'),W=cv.width,H=cv.height,col=COL||'#4fd8ff',sc=Math.min(W/7.4,H/6.6),t=performance.now()/1000;x.clearRect(0,0,W,H);
+    const st=statoC||{tende:{}},sens={};(st.sensori||[]).forEach(s=>{const k=mapChiaveSensore(s.nome);if(k)sens[k]=s});
+    const A=ay+(drag?0:.16*Math.sin(t*.22)),P=(wx,wy,wz)=>prj3(rot3([wx,wy,wz],A,ax),W,H,sc);
+    scan=Math.min(1.5,scan+.011);hit=[];const WH=.55;
+    /* pavimenti */
+    MAP_STANZE.forEach(r=>{
+      const [k,rx,ry,rw,rh,nome0]=r,nome=nome0||(k==='bagno'?'BAGNO':''),a=C3W(rx,ry),b=C3W(rx+rw,ry+rh),sn=sens[k],c=sn&&typeof sn.temp==='number'?mapColTemp(sn.temp):null,acc=scan>(a[0]+2.5)/5.1;
+      const q=[P(a[0],0,a[2]),P(b[0],0,a[2]),P(b[0],0,b[2]),P(a[0],0,b[2])];
+      x.globalAlpha=acc?(c?.28:.08):.03;x.fillStyle=c||col;x.beginPath();q.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill();x.globalAlpha=1;
+      const cc=P((a[0]+b[0])/2,.02,(a[2]+b[2])/2);
+      if(nome){x.fillStyle=rgba(col,acc?.6:.25);x.font='600 '+Math.round(sc*.13)+'px system-ui';x.textAlign='center';x.fillText(nome,cc[0],cc[1]+(sn?Math.round(sc*.2):0))}
+      hit.push({x:cc[0],y:cc[1],r:sc*.5,t:sn&&typeof sn.temp==='number'?(nome||k)+': '+String(Math.round(sn.temp*10)/10).replace('.',',')+' gradi, umidità '+Math.round(sn.umid)+' percento.':(nome||k)+(k==='dispensa'?': nessun sensore.':'.')});
     });
-    /* porta e scansione */
-    const pp=prj3(rot3([-3.1,.3,0],ay,ax),W,H,sc),pc=statoC.porta==='locked'?'#4dffb0':'#ff5a5a';x.fillStyle=pc;x.beginPath();x.arc(pp[0],pp[1],6,0,7);x.fill();x.fillStyle=pc;x.font=Math.round(sc*.15)+'px system-ui';x.fillText('PORTA',pp[0],pp[1]-12);
-    if(scan<1.2){const lx=W*(.1+.8*Math.min(1,scan/1.1));x.strokeStyle=rgba(col,.8);x.lineWidth=2;x.beginPath();x.moveTo(lx,10);x.lineTo(lx,H-10);x.stroke()}
+    /* muri a vista (metà trasparenti) */
+    x.lineWidth=1.4;
+    C3SEG.forEach(s=>{const a=C3W(s[0],s[1]),b=C3W(s[2],s[3]),l=Math.max(Math.abs(a[0]-b[0]),Math.abs(a[2]-b[2])),a0=P(a[0],0,a[2]),b0=P(b[0],0,b[2]),a1=P(a[0],WH,a[2]),b1=P(b[0],WH,b[2]);
+      x.globalAlpha=.07;x.fillStyle=col;x.beginPath();x.moveTo(a0[0],a0[1]);x.lineTo(b0[0],b0[1]);x.lineTo(b1[0],b1[1]);x.lineTo(a1[0],a1[1]);x.closePath();x.fill();
+      x.globalAlpha=.85;x.strokeStyle=col;x.beginPath();x.moveTo(a0[0],a0[1]);x.lineTo(b0[0],b0[1]);x.moveTo(a1[0],a1[1]);x.lineTo(b1[0],b1[1]);x.moveTo(a0[0],a0[1]);x.lineTo(a1[0],a1[1]);x.moveTo(b0[0],b0[1]);x.lineTo(b1[0],b1[1]);x.stroke();x.globalAlpha=1});
+    /* sensori */
+    Object.keys(MAP_SENS).forEach(k=>{const m=MAP_SENS[k],w=C3W(m.x,m.y),sn=sens[k],c=sn&&typeof sn.temp==='number'?mapColTemp(sn.temp):'rgb(122,138,144)',p=P(w[0],.05,w[2]),p2=P(w[0],.8,w[2]);
+      x.strokeStyle=c;x.lineWidth=1.5;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p2[0],p2[1]);x.stroke();x.fillStyle=c;x.beginPath();x.arc(p2[0],p2[1],5+2*Math.sin(t*3),0,7);x.fill();
+      x.font='700 '+Math.round(sc*.17)+'px system-ui';x.textAlign='center';x.fillText(sn&&typeof sn.temp==='number'?String(Math.round(sn.temp*10)/10).replace('.',',')+'°':'--',p2[0],p2[1]-10);
+      hit.push({x:p2[0],y:p2[1],r:sc*.3,t:sn&&typeof sn.temp==='number'?(k==='giardino'?'Giardino':k[0].toUpperCase()+k.slice(1))+': '+String(Math.round(sn.temp*10)/10).replace('.',',')+' gradi, umidità '+Math.round(sn.umid)+' percento.':'Sensore '+k+' non disponibile.'})});
+    /* tende */
+    MAP_TENDE.forEach(r=>{const [k,y1,y2]=r,v=st.tende?st.tende[k]:null,c=typeof v==='number'?(v>=95?'#ffb62e':v<=5?col:'#ffb62e'):'rgb(122,138,144)',a=C3W(124,y1),b=C3W(124,y2),a0=P(a[0],.05,a[2]),b0=P(b[0],.05,b[2]),a1=P(a[0],WH,a[2]),b1=P(b[0],WH,b[2]);
+      x.globalAlpha=typeof v==='number'&&v>=95?.45:.2;x.fillStyle=c;x.beginPath();x.moveTo(a0[0],a0[1]);x.lineTo(b0[0],b0[1]);x.lineTo(b1[0],b1[1]);x.lineTo(a1[0],a1[1]);x.closePath();x.fill();x.globalAlpha=1;x.strokeStyle=c;x.lineWidth=3;x.beginPath();x.moveTo(a1[0],a1[1]);x.lineTo(b1[0],b1[1]);x.stroke();
+      const m=[(a1[0]+b1[0])/2,(a1[1]+b1[1])/2];hit.push({x:m[0],y:m[1],r:sc*.3,t:'Tenda '+({camera:'della camera, lato destro',sx:'della camera, lato sinistro',bagno:'del bagno'}[k])+': '+fTenda(v)+'.'})});
+    /* stufa, boiler, porta */
+    const el=(m,w0,c,etichetta,txt)=>{const w=C3W(m.x,m.y),p=P(w[0],.05,w[2]),p2=P(w[0],.45,w[2]);x.strokeStyle=c;x.lineWidth=2;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p2[0],p2[1]);x.stroke();x.beginPath();x.arc(p2[0],p2[1],8,0,7);x.fillStyle=c;x.globalAlpha=.4;x.fill();x.globalAlpha=1;x.stroke();x.fillStyle=c;x.font='600 '+Math.round(sc*.11)+'px system-ui';x.textAlign='center';x.fillText(etichetta,p2[0],p2[1]-14);hit.push({x:p2[0],y:p2[1],r:sc*.25,t:txt})};
+    el(MAP_STUFA,0,st.stufa==='on'?'#ff8a3a':'rgb(122,138,144)','STUFA','Stufa a pellet: '+fBot(st.stufa,false)+'.');
+    el(MAP_BOILER,0,st.boiler==='on'?'#ffb62e':'rgb(122,138,144)','BOILER','Scaldabagno: '+fBot(st.boiler,true)+'.');
+    el({x:357,y:1250},0,st.porta==='locked'?'#4dffb0':st.porta==='unlocked'?'#ff5a5a':'rgb(122,138,144)','PORTA','Porta: '+fPorta(st.porta)+'.');
+    if(scan<1.3){const lx=W*(.08+.84*Math.min(1,scan/1.2));x.strokeStyle=rgba(col,.8);x.lineWidth=2;x.beginPath();x.moveTo(lx,8);x.lineTo(lx,H-8);x.stroke()}
     raf=requestAnimationFrame(disegna);
   }
   function monta(b){
-    b.style.padding='0';cv=document.createElement('canvas');cv.width=720;cv.height=420;cv.style.cssText='width:100%;height:auto;display:block;touch-action:none';b.appendChild(cv);scan=0;
+    b.style.padding='0';cv=document.createElement('canvas');cv.width=720;cv.height=640;cv.style.cssText='width:100%;height:auto;display:block;touch-action:none';b.appendChild(cv);scan=0;ay=0;
     const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
     cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,ay,ax,m:0};cv.setPointerCapture(e.pointerId)};
-    cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m=Math.max(drag.m,Math.abs(dx)+Math.abs(dy));ay=drag.ay+dx*.01;ax=Math.max(.2,Math.min(1.4,drag.ax+dy*.006))};
-    cv.onpointerup=e=>{const mv=drag&&drag.m;drag=null;if(mv>6)return;const [px,py]=pt(e);let best=null,bd=1e9;hit.forEach(h=>{const d=Math.hypot(h.x-px,h.y-py);if(d<bd){bd=d;best=h}});
-      if(best&&bd<90){const s=best.s;dire(s&&typeof s.temp==='number'?best.r.n+': '+String(Math.round(s.temp*10)/10).replace('.',',')+' gradi, umidità '+s.umid+' percento.':best.r.n+': nessun sensore.')}};
+    cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m=Math.max(drag.m,Math.abs(dx)+Math.abs(dy));ay=drag.ay+dx*.01;ax=Math.max(.35,Math.min(1.5,drag.ax+dy*.006))};
+    cv.onpointerup=e=>{const mv=drag&&drag.m;drag=null;if(mv>6)return;const [px,py]=pt(e);let best=null,bd=1e9;hit.forEach(h=>{const d=Math.hypot(h.x-px,h.y-py);if(d<h.r&&d<bd){bd=d;best=h}});if(best)dire(best.t)};
     if(!raf)raf=requestAnimationFrame(disegna);
-    setTimeout(()=>{const ss=(statoC.sensori||[]).filter(s=>typeof s.temp==='number'&&!/giardin|ester|fuori/i.test(s.nome));const m=ss.length?ss.reduce((p,q)=>p+q.temp,0)/ss.length:null;
-      dire('Scansione completata. '+CASA3D_STANZE.length+' locali'+(m!=null?', temperatura media '+String(Math.round(m*10)/10).replace('.',',')+' gradi':'')+(statoC.porta==='locked'?', porta chiusa a chiave.':statoC.porta==='unlocked'?', porta sbloccata.':'.'))},1700);
+    setTimeout(()=>{const ss=((statoC&&statoC.sensori)||[]).filter(s=>typeof s.temp==='number'&&!/giardin|ester|fuori/i.test(s.nome));const m=ss.length?ss.reduce((p,q)=>p+q.temp,0)/ss.length:null;
+      dire('Scansione completata. Sei locali'+(m!=null?', temperatura media '+String(Math.round(m*10)/10).replace('.',',')+' gradi':'')+(statoC&&statoC.porta==='locked'?', porta chiusa a chiave.':statoC&&statoC.porta==='unlocked'?', porta sbloccata.':'.'))},1800);
   }
   return{monta};
 })();
