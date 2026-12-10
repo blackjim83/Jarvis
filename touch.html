@@ -4,11 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Jarvis Touch">
+<meta name="apple-mobile-web-app-title" content="J.A.R.V.I.S.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="J.A.R.V.I.S.">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#020609">
 <link rel="apple-touch-icon" href="icon.png">
-<title>Jarvis Touch</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>J.A.R.V.I.S.</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--mono:ui-monospace,Menlo,monospace;--sans:'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif}
@@ -485,7 +489,7 @@ body.ring #bar{position:relative}
 
 <script>
 // ---- VERSIONE: cambia solo questa riga a ogni aggiornamento ----
-const VERSIONE='14.0.1';
+const VERSIONE='15.0.0';
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('ver');if(v)v.textContent='BUILD '+VERSIONE+' "STARK"'});
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -4224,6 +4228,7 @@ async function cmd14(q){
 setInterval(()=>{if(!document.hidden){spesaSync()}},180000);
 setTimeout(()=>{spesaSync();if(get('j_sent')==='1')SENT.avvia()},6000);
 
+try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 let avviato=false;
 async function avvia(){
   if(avviato)return;avviato=true;
